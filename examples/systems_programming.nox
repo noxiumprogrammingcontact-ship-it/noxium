@@ -1,0 +1,70 @@
+owner main
+
+import c all
+import c fs
+import c env
+import c process
+import c json
+import c noxmap
+
+struct Proc {
+    name
+    pid
+    status
+}
+
+f"spawn_info" paras(name, pid) {
+    return Proc{name: name, pid: pid, status: "running"}
+}
+
+f"load_kv_config" paras(path) {
+    if not fs.exists(path) {
+        throw "missing config: {path}"
+    }
+    var text = fs.read(path)
+    var lines = split_text(text, "\n")
+    var cfg = {}
+    for line in lines {
+        var clean = trim_text(line)
+        if clean == "" { continue }
+        var parts = split_text(clean, "=")
+        if length_of(parts) == 2 {
+            cfg[parts[0]] = parts[1]
+        }
+    }
+    return cfg
+}
+
+f"main" paras() {
+    io.print("=== Noxium systems demo ===")
+    io.print("cwd={process.cwd()}")
+
+    env.set("APP_MODE", "dev")
+    io.print("mode={env.get(\"APP_MODE\")}")
+
+    var proc = spawn_info("worker", 1042)
+    io.print("proc name={proc.name} pid={proc.pid} status={proc.status}")
+
+    var registry = noxmap.make("worker", proc.pid, "scheduler", 77)
+    noxmap.set(registry, "logger", 13)
+    io.print("logger pid={noxmap.get(registry, \"logger\", -1)}")
+    io.print("registry json={json.encode(registry)}")
+
+    var cfgPath = "/tmp/nox_sys.conf"
+    fs.write(cfgPath, "host=127.0.0.1\nport=8080\nlog=debug\n")
+    var cfg = load_kv_config(cfgPath)
+    io.print("host={cfg[\"host\"]} port={cfg[\"port\"]} log={cfg[\"log\"]}")
+
+    var out = process.run("echo kernel=$(uname -s)")
+    io.print("cmd: {trim_text(out)}")
+
+    attempt {
+        load_kv_config("/tmp/does-not-exist.conf")
+    } handle err {
+        io.print("caught: {err}")
+    }
+
+    io.print("done")
+}
+
+main()

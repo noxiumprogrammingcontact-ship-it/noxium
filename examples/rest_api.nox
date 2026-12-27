@@ -1,0 +1,54 @@
+owner main
+
+import c all
+import c net
+import c json
+
+// Simple REST API example (Noxium)
+// Run: noxium run examples/rest_api.nox
+// Then test:
+//   curl http://127.0.0.1:8080/health
+//   curl http://127.0.0.1:8080/hello?name=Nova
+//   curl -X POST http://127.0.0.1:8080/echo -d '{"msg":"hi"}'
+
+f"health_handler" paras(request) {
+    return {
+        "status": "ok",
+        "service": "noxium-rest-api"
+    }
+}
+
+f"hello_handler" paras(request) {
+    var name = "world"
+    var query = request["query"]
+    if has_key(query, "name") {
+        name = query["name"]
+    }
+    return {
+        "message": "hello, {name}",
+        "path": request["path"]
+    }
+}
+
+f"echo_handler" paras(request) {
+    var body = request["body"]
+    var parsed = json.decode(body)
+    return {
+        "received": parsed,
+        "method": request["method"]
+    }
+}
+
+f"main" paras() {
+    var server = http_server("127.0.0.1", 8080)
+
+    http_get(server, "/health", health_handler)
+    http_get(server, "/hello", hello_handler)
+    http_post(server, "/echo", echo_handler)
+
+    io.print("Noxium REST API listening on http://127.0.0.1:8080")
+    io.print("Routes: GET /health, GET /hello, POST /echo")
+    http_start(server)
+}
+
+main()

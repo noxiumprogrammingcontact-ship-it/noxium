@@ -1,0 +1,37 @@
+owner main
+
+import c all
+import c microservices
+
+// Microservice example (Noxium)
+// Run: noxium run examples/microservice.nox
+// Built-in endpoints:
+//   GET /health
+//   GET /info
+// Custom endpoint:
+//   GET /hello?name=Nova
+
+f"hello" paras(request) {
+    var name = "world"
+    var query = request["query"]
+    if has_key(query, "name") {
+        name = query["name"]
+    }
+    return {
+        "service": "users",
+        "message": "hello, {name}"
+    }
+}
+
+f"main" paras() {
+    var svc = microservice("users", "0.1.0", "127.0.0.1", 8090)
+
+    // add custom route
+    service_route(svc, "GET", "/hello", hello)
+
+    io.print("Users microservice on http://127.0.0.1:8090")
+    io.print("Try: /health  /info  /hello?name=Nova")
+    service_start(svc)
+}
+
+main()
