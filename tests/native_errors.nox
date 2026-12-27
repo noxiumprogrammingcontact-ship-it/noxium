@@ -1,0 +1,18 @@
+owner main
+
+f"main" paras() return[0] {
+    try {
+        var count = change_to("not-a-number", "int")
+        io.print(count)
+    } catch err type conversion {
+        io.print("conversion caught")
+    }
+
+    try {
+        throw "manual failure"
+    } catch err type throw {
+        io.print("throw caught")
+    }
+}
+
+main()

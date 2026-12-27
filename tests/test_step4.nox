@@ -1,0 +1,33 @@
+import c all
+
+f"main" paras() {
+    io.print("== step4 ==")
+
+    // for index, value in list
+    var names = ["nova", "kai", "zen"]
+    var out = ""
+    for i, name in names {
+        if i > 0 {
+            out = out + ","
+        }
+        out = out + to_text(i) + ":" + name
+    }
+    io.print(out)
+
+    // for key, value in map
+    var m = {"a": 1, "b": 2}
+    var sum = 0
+    for k, v in m {
+        sum = sum + v
+    }
+    io.print("map_sum=" + to_text(sum))
+    io.print("has_a=" + to_text(has_key(m, "a")))
+
+    // for key in map
+    var count = 0
+    for k in m {
+        count = count + 1
+    }
+    io.print("map_count=" + to_text(count))
+}
+main()

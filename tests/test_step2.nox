@@ -1,0 +1,39 @@
+import c all
+
+f"divide" paras(a, b) return[number] {
+    if b == 0 {
+        return 0
+    }
+    return a / b
+}
+
+f"swap" paras(a, b) return[any] {
+    return b, a
+}
+
+f"stats" paras(name, score) return[any] {
+    var label = "ok"
+    if score >= 90 {
+        label = "great"
+    }
+    return name, score, label
+}
+
+f"main" paras() {
+    io.print("== step2 ==")
+
+    // typed param/return (light enforcement)
+    io.print("div=" + to_text(divide(10, 4)))
+
+    // multi-return + destructuring
+    var x, y = swap("first", "second")
+    io.print("swap=" + x + "," + y)
+
+    var name, score, label = stats("Nova", 95)
+    io.print(name + ":" + to_text(score) + ":" + label)
+
+    // multi return direct
+    set a, b to swap(1, 2)
+    io.print("ab=" + to_text(a) + "," + to_text(b))
+}
+main()

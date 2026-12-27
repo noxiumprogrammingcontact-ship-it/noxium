@@ -1,0 +1,21 @@
+owner main
+
+import c all
+
+f"main" paras() return[0] {
+    var words = ["noxium", "native"]
+    append_to_list(words, "runtime")
+    io.print(length_of(words))
+    io.print(make_uppercase("noxium"))
+    io.print(length_of_text("native"))
+
+    var report = {
+        "language": "noxium",
+        "status": "ready"
+    }
+
+    io.print(length_of(report))
+    io.print(report["status"])
+}
+
+main()

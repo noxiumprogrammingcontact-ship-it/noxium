@@ -1,0 +1,22 @@
+owner main
+
+f"add" paras(left: int, right: int) return[int] {
+    return left + right
+}
+
+f"above_limit" paras(value: int) return[bool] {
+    return value > 20
+}
+
+f"main" paras() return[0] {
+    var total = add(12, 9)
+    io.print(total)
+
+    if above_limit(total) {
+        io.print("above limit")
+    } else {
+        io.print("within limit")
+    }
+}
+
+main()

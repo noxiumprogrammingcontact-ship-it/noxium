@@ -1,0 +1,18 @@
+import c memory
+import c convert
+import c io
+
+f"main" paras() {
+    io.print("== memory/convert ==")
+    io.print("to_whole_number=" + to_text(to_whole_number("42")))
+    io.print("to_number=" + to_text(to_number("3.5")))
+    io.print("to_text=" + to_text(99))
+    io.print("number_to_text=" + number_to_text(123))
+    io.print("text_to_number=" + to_text(text_to_number("2.5")))
+    io.print("abs=" + to_text(absolute_value(-7)))
+    io.print("random_up_to>=0=" + to_text(random_up_to(10) >= 0))
+    io.print("random_number>=0=" + to_text(random_number() >= 0))
+    var home = get_environment_value("HOME")
+    io.print("home_exists=" + to_text(length_of_text(home) > 0))
+}
+main()

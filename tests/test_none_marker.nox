@@ -1,0 +1,7 @@
+import c io
+
+f"main" [NONE] {
+    io.print("none marker works")
+}
+
+main()

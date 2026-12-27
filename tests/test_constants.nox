@@ -1,0 +1,9 @@
+import c io
+
+f"main" paras() {
+    io.print("number=" + to_text(2 + 3 * 4))
+    io.print("logic=" + to_text(true and !false))
+    io.print("text=" + ("no" + "xium"))
+}
+
+main()

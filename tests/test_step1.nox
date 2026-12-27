@@ -1,0 +1,42 @@
+import c all
+
+struct Point {
+    x
+    y
+}
+
+f"main" paras() {
+    io.print("== step1 ==")
+
+    // else if / elif
+    var n = 75
+    if n >= 90 {
+        io.print("grade=A")
+    } elif n >= 70 {
+        io.print("grade=B")
+    } else {
+        io.print("grade=C")
+    }
+
+    // struct literal
+    var p = Point{x: 3, y: 4}
+    io.print("point=" + to_text(p.x) + "," + to_text(p.y))
+
+    // map literal + index + set
+    var m = {"name": "noxium", "ver": 1}
+    io.print("map_name=" + m["name"])
+    m["ver"] = 2
+    io.print("map_ver=" + to_text(m["ver"]))
+
+    // string index
+    io.print("char0=" + "hello"[0])
+
+    // negative float
+    var f = -3.5
+    io.print("neg=" + to_text(f))
+
+    // set ... to ...
+    set label to "done"
+    io.print(label)
+}
+main()

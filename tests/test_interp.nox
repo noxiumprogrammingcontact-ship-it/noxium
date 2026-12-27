@@ -1,0 +1,18 @@
+import c all
+
+struct Point {
+    x
+    y
+}
+
+f"main" paras() {
+    var name = "Nova"
+    var total = 4
+    var p = Point{x: 1, y: 2}
+    io.print("hello {name}")
+    io.print("total={total}")
+    io.print("point={p.x}/{p.y}")
+    io.print("computed={total * 2}")
+    io.print("literal {{ braces }} and {} kept")
+}
+main()

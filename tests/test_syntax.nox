@@ -1,0 +1,50 @@
+import c all
+
+struct Item {
+    name
+    value
+}
+
+fnc"make_item" paras(name, value) return[any] {
+    var it = Item()
+    it.name = name
+    it.value = value
+    return it
+}
+
+f"sum_list" paras(items) return[int] {
+    var total = 0
+    for it in items {
+        total = total + it.value
+    }
+    return total
+}
+
+function old_style(name) {
+    return "old:" + name
+}
+
+f"main" paras() {
+    io.print("== syntax ==")
+    var items = [make_item("a", 10), make_item("b", 20), make_item("c", 30)]
+    io.print("sum=" + to_text(sum_list(items)))
+    io.print(old_style("ok"))
+
+    var x = 0
+    while x < 3 {
+        x = x + 1
+    }
+    io.print("while=" + to_text(x))
+
+    if true and !false {
+        io.print("logic=ok")
+    }
+
+    var n = nil
+    if n == nil {
+        io.print("nil=ok")
+    }
+
+    io.print("nested=" + to_text(c_math.largest_of(c_math.smallest_of(5, 9), 2)))
+}
+main()

@@ -1,0 +1,8 @@
+import c io
+import "mod_helper.nox"
+
+f"main" paras() {
+    io.print("== step5 ==")
+    io.print("triple=" + to_text(triple(7)))
+}
+main()

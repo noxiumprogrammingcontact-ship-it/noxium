@@ -1,0 +1,24 @@
+import c all
+
+f"main" paras() {
+    var ages = {"Nova": 21, "Kai": 17}
+    ages["Mira"] = 29
+    var nova = ages["Nova"]
+    io.print("nova={nova}")
+    io.print("has_mira={has_key(ages, \"Mira\")}")
+    remove_key(ages, "Kai")
+    io.print("has_kai={has_key(ages, \"Kai\")}")
+    io.print("len={length_of(ages)}")
+
+    var m = noxmap.make("a", 1, "b", 2)
+    io.print("a={noxmap.get(m, \"a\")}")
+    io.print("missing={noxmap.get(m, \"z\", 99)}")
+    noxmap.set(m, "c", 3)
+    io.print("has_c={noxmap.has(m, \"c\")}")
+    noxmap.delete(m, "b")
+    io.print("has_b={noxmap.has(m, \"b\")}")
+    var merged = noxmap.merge(m, {"d": 4})
+    var d = merged["d"]
+    io.print("d={d}")
+}
+main()

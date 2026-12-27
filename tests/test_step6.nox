@@ -1,0 +1,29 @@
+import c io
+
+f"may_fail" paras(x) return[int] {
+    if x < 0 {
+        throw "negative value"
+    }
+    return x * 2
+}
+
+f"main" paras() {
+    io.print("== step6 ==")
+
+    attempt {
+        var v = may_fail(5)
+        io.print("ok=" + to_text(v))
+    } handle err {
+        io.print("caught=" + err)
+    }
+
+    attempt {
+        var v = may_fail(-1)
+        io.print("no=" + to_text(v))
+    } handle err {
+        io.print("caught=" + err)
+    }
+
+    io.print("done")
+}
+main()

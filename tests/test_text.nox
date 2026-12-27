@@ -1,0 +1,22 @@
+import c text
+import c io
+
+f"main" paras() {
+    io.print("== text ==")
+    io.print("len=" + to_text(length_of_text("hello")))
+    io.print("join=" + join_text("-", ["a","b","c"]))
+    var parts = split_text("one,two,three", ",")
+    io.print("split0=" + parts[0])
+    io.print("split2=" + parts[2])
+    io.print("trim=[" + trim_text("  hi  ") + "]")
+    io.print("find=" + to_text(find_text("hello world", "world")))
+    io.print("replace=" + replace_text("hello c", "c", "noxium"))
+    io.print("starts=" + to_text(text_starts_with("noxium", "zero")))
+    io.print("ends=" + to_text(text_ends_with("noxium", "ion")))
+    io.print("upper=" + make_uppercase("Noxium"))
+    io.print("lower=" + make_lowercase("Noxium"))
+    io.print("contains=" + to_text(text_contains("hello world", "world")))
+    io.print("compare_eq=" + to_text(compare_text("a", "a")))
+    io.print("compare_lt=" + to_text(compare_text("a", "b") < 0))
+}
+main()

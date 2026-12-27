@@ -1,0 +1,21 @@
+import c time
+import c characters
+import c io
+import c convert
+
+f"main" paras() {
+    io.print("== time/char ==")
+    var ts = current_timestamp()
+    io.print("timestamp>0=" + to_text(ts > 0))
+    var now = current_time_text()
+    io.print("time_len>0=" + to_text(length_of_text(now) > 0))
+    io.print("is_letter=" + to_text(is_letter("abc")))
+    io.print("is_letter_no=" + to_text(is_letter("abc1")))
+    io.print("is_digit=" + to_text(is_digit("123")))
+    io.print("is_space=" + to_text(is_space("   ")))
+    io.print("is_upper=" + to_text(is_uppercase_letter("ABC")))
+    io.print("is_lower=" + to_text(is_lowercase_letter("abc")))
+    io.print("to_upper=" + letter_to_uppercase("a"))
+    io.print("to_lower=" + letter_to_lowercase("A"))
+}
+main()

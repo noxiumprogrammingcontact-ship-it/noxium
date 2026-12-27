@@ -1,0 +1,40 @@
+import c all
+
+f"main" paras() {
+    io.print("== step3 ==")
+
+    // list slicing
+    var nums = [10, 20, 30, 40, 50]
+    var mid = nums[1:4]
+    io.print("slice_len=" + to_text(length_of(mid)))
+    io.print("slice0=" + to_text(mid[0]))
+    io.print("slice2=" + to_text(mid[2]))
+
+    // string slicing
+    var s = "noxium"
+    io.print("str_slice=" + s[0:4])
+    io.print("str_tail=" + s[2:])
+
+    // list helpers
+    var xs = [1, 2]
+    xs = append_to_list(xs, 3)
+    xs = add_to_list(xs, 4)
+    io.print("list=" + to_text(length_of(xs)))
+    io.print("contains3=" + to_text(contains_item(xs, 3)))
+    xs = remove_last(xs)
+    io.print("after_pop=" + to_text(length_of(xs)))
+
+    // map helpers
+    var m = {"name": "nova", "role": "pilot"}
+    io.print("has_name=" + to_text(has_key(m, "name")))
+    io.print("has_x=" + to_text(has_key(m, "x")))
+    io.print("keys_len=" + to_text(length_of(keys_of(m))))
+
+    // ranges
+    var total = 0
+    for n in range_from_to(1, 5) {
+        total = total + n
+    }
+    io.print("range_sum=" + to_text(total))
+}
+main()

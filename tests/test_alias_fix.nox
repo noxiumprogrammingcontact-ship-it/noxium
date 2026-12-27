@@ -1,0 +1,21 @@
+import c all
+
+f"main" paras() {
+    var xs = []
+    xs = appen_to_list(xs, 1)
+    xs = append_to_list(xs, 2)
+    xs = add_to_list(xs, 3)
+    io.print(to_text(length_of(xs)))
+
+    var p = files_abs(".")
+    if length_of_text(p) > 0 {
+        io.print("abs_ok")
+    }
+
+    var p2 = path_abs(".")
+    if length_of_text(p2) > 0 {
+        io.print("path_ok")
+    }
+}
+
+main()

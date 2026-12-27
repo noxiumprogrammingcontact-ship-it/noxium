@@ -1,0 +1,20 @@
+owner main
+
+f"main" paras() return[0] {
+    var left = 12
+    var right = 5
+    var total = left + right * 2
+    var difference = total - 4
+    var enabled = !false
+
+    if enabled and total > 20 and total < 30 {
+        io.print("total=")
+        io.print(total)
+        io.print("difference=")
+        io.print(difference)
+    } else {
+        io.print("expression failure")
+    }
+}
+
+main()

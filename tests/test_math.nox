@@ -1,0 +1,21 @@
+import c math
+import c io
+
+f"main" paras() {
+    io.print("== math ==")
+    io.print("sqrt=" + to_text(square_root_of(144)))
+    io.print("pow=" + to_text(power_of(2, 8)))
+    io.print("abs=" + to_text(absolute_value(-9)))
+    io.print("floor=" + to_text(round_down(3.9)))
+    io.print("ceil=" + to_text(round_up(3.1)))
+    io.print("round=" + to_text(round_nearest(3.6)))
+    io.print("mod=" + to_text(remainder_of(10, 3)))
+    io.print("sin0=" + to_text(sine_of(0)))
+    io.print("cos0=" + to_text(cosine_of(0)))
+    io.print("tan0=" + to_text(tangent_of(0)))
+    io.print("ln1=" + to_text(natural_log_of(1)))
+    io.print("log10_100=" + to_text(log_base_10_of(100)))
+    io.print("min=" + to_text(smallest_of(3, 9)))
+    io.print("max=" + to_text(largest_of(3, 9)))
+}
+main()

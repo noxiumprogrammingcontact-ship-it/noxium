@@ -1,0 +1,6 @@
+[package]
+name = "noxium"
+version = "0.2.0"
+entry = "main.nox"
+
+[dependencies]

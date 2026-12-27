@@ -1,0 +1,6 @@
+import c io
+f"main" paras() {
+    io.print("hello")
+    io.print("noxium")
+}
+main()

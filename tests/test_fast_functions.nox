@@ -1,0 +1,16 @@
+import c io
+
+f"no_contract" paras() return[0] {
+    io.print("fast")
+}
+
+f"with_argument" paras(value) return[int] {
+    return value
+}
+
+f"main" paras() {
+    no_contract()
+    io.print(with_argument(7))
+}
+
+main()

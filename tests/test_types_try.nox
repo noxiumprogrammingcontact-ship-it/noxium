@@ -1,0 +1,16 @@
+import c all
+
+f"main" paras() return[0] {
+    var count = types.change_to("42", "int")
+    io.print("count=" + convert.text(count))
+    io.print("kind=" + types.type_of(count))
+
+    try {
+        var broken = types.change_to("not-a-number", "int")
+        io.print(convert.text(broken))
+    } catch err type conversion {
+        io.print("caught conversion")
+    }
+}
+
+main()

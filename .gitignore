@@ -1,0 +1,6 @@
+noxium
+*.exe
+*.out
+*.test
+/tmp/
+.DS_Store

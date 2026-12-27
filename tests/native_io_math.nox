@@ -1,0 +1,17 @@
+owner main
+
+import c all
+
+f"main" paras() return[0] {
+    show_text("io:")
+    io.print(" ready")
+    io.print(square_root_of(81))
+    io.print(power_of(2, 8))
+    io.print(absolute_value(-7))
+    io.print(round_down(4.9))
+    io.print(round_up(4.1))
+    io.print(smallest_of(3, 8))
+    io.print(largest_of(3, 8))
+}
+
+main()

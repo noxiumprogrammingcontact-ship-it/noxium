@@ -1,0 +1,25 @@
+import c all
+
+f"main" paras() {
+    var values = [1, 2, 3]
+    var service = services.make("test", "1", "127.0.0.1", 8091)
+    services.route(service, "GET", "/check", main)
+    io.print("short modules ok")
+    io.print(text.upper("ok"))
+    io.print(convert.text(math.max(2, 9)))
+    io.print(convert.text(memory.number("7")))
+    io.print(convert.text(characters.digit("7")))
+    io.print(convert.text(data.length(values)))
+    io.print(convert.text(sentinel.same("x", "x")))
+    io.print(forge.name("Short Test"))
+    io.print(nexus.join("a/", "/b"))
+    pulse.log("info", "test")
+    vault.save("key", "value")
+    io.print(vault.read("key"))
+    io.print(convert.text(cosmos.dist(0, 0, 3, 4)))
+    io.print(vision.ext("test.nox"))
+    io.print(convert.text(data.length(neural.split("one two"))))
+    io.print(convert.text(data.length(genesis.list(1, 2))))
+}
+
+main()

@@ -1,0 +1,17 @@
+import c io
+
+f"status" return[string] {
+    return "ONLINE"
+}
+
+f"pair" return[string, int] {
+    return ["NOVA", 7]
+}
+
+f"main" [NONE] {
+    var name, number = pair()
+    io.print(status())
+    io.print(name + " " + to_text(number))
+}
+
+main()

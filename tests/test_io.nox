@@ -1,0 +1,14 @@
+import c io
+import c text
+
+f"main" paras() {
+    io.print("== io ==")
+    var path = "/tmp/opencode/zn_tests/io_tmp.txt"
+    write_text_file(path, "hello")
+    io.print("exists=" + to_text(file_exists(path)))
+    io.print("read=" + read_text_file(path))
+    append_text_file(path, " world")
+    io.print("appended=" + read_text_file(path))
+    io.print("fmt=" + format_text("n=%d s=%s", 7, "ok"))
+}
+main()

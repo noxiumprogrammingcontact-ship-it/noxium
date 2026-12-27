@@ -1,0 +1,10 @@
+use standard io
+bring c math
+import c text
+
+f"main" paras() {
+    io.print("== aliases ==")
+    io.print("sqrt=" + to_text(square_root_of(25)))
+    io.print("upper=" + make_uppercase("alias"))
+}
+main()

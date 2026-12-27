@@ -1,0 +1,28 @@
+owner main
+
+f"main" paras() return[0] {
+    var total = 0
+    var i = 0
+
+    while i < 5 {
+        i = i + 1
+
+        if i == 2 {
+            continue
+        }
+
+        if i == 4 {
+            break
+        }
+
+        total = total + i
+    }
+
+    for number in range_numbers(3) {
+        total = total + number
+    }
+
+    io.print(total)
+}
+
+main()

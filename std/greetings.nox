@@ -1,0 +1,7 @@
+f"say_hello" paras(name) return[string] {
+    return "hello, " + name
+}
+
+f"say_goodbye" paras(name) return[string] {
+    return "goodbye, " + name
+}
