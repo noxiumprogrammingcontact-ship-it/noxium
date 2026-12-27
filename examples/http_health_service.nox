@@ -1,0 +1,40 @@
+owner main
+
+import c all
+import c net
+import c json
+import c time
+
+// Simple health/service API
+
+f"health" paras(request) {
+    return {
+        "ok": true,
+        "service": "noxium-api",
+        "time": current_timestamp()
+    }
+}
+
+f"version" paras(request) {
+    return {"name": "noxium-api", "version": "0.1.0"}
+}
+
+f"echo" paras(request) {
+    return {
+        "method": request["method"],
+        "path": request["path"],
+        "body": request["body"]
+    }
+}
+
+f"main" paras() {
+    var server = http_server("127.0.0.1", 8081)
+    http_get(server, "/health", health)
+    http_get(server, "/version", version)
+    http_post(server, "/echo", echo)
+
+    io.print("Health service on http://127.0.0.1:8081")
+    http_start(server)
+}
+
+main()

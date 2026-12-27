@@ -28,3 +28,18 @@ noxium run examples/microservice.nox
 # curl http://127.0.0.1:8090/info
 # curl http://127.0.0.1:8090/hello?name=Nova
 ```
+
+## CLI tool
+- `cli_tool.nox` — args/env/cwd/process execution/file output.
+
+## JSON pipeline
+- `json_pipeline.nox` — structs, filtering, JSON encode/decode, file I/O.
+
+## Health API service
+- `http_health_service.nox` — small HTTP service with `/health`, `/version`, `/echo`.
+
+## Orders microservice
+- `microservice_orders.nox` — microservice with custom GET/POST routes.
+
+## Worker queue
+- `worker_queue.nox` — in-memory queue/worker/status tracking with noxmap.

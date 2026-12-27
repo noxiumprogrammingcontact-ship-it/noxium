@@ -1,0 +1,31 @@
+owner main
+
+import c all
+import c fs
+import c env
+import c process
+
+// CLI-style systems tool example
+// Usage: noxium run examples/cli_tool.nox
+
+f"main" paras() {
+    var args = args_list()
+    io.print("args={args}")
+
+    var cwd = process.cwd()
+    io.print("cwd={cwd}")
+
+    var user = env.get("USER")
+    if user == "" { user = "unknown" }
+    io.print("user={user}")
+
+    var out = process.run("ls -1 | head -5")
+    io.print("files:")
+    io.print(trim_text(out))
+
+    var report = "user={user}\ncwd={cwd}\n"
+    fs.write("/tmp/nox_cli_report.txt", report)
+    io.print("wrote /tmp/nox_cli_report.txt")
+}
+
+main()

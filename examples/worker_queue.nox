@@ -1,0 +1,41 @@
+owner main
+
+import c all
+import c noxmap
+import c time
+
+// Simple in-memory worker/queue example
+
+f"make_job" paras(id, task) {
+    return {"id": id, "task": task, "status": "queued"}
+}
+
+f"run_job" paras(job) {
+    job["status"] = "done"
+    job["finished_at"] = current_timestamp()
+    return job
+}
+
+f"main" paras() {
+    var queue = []
+    queue = append_to_list(queue, make_job(1, "build"))
+    queue = append_to_list(queue, make_job(2, "test"))
+    queue = append_to_list(queue, make_job(3, "package"))
+
+    var results = []
+    for job in queue {
+        io.print("running job {job[\"id\"]}: {job[\"task\"]}")
+        results = append_to_list(results, run_job(job))
+    }
+
+    var stats = noxmap.make("total", length_of(results), "done", 0)
+    for job in results {
+        if job["status"] == "done" {
+            noxmap.set(stats, "done", noxmap.get(stats, "done") + 1)
+        }
+    }
+
+    io.print("done={noxmap.get(stats, \"done\")}/{noxmap.get(stats, \"total\")}")
+}
+
+main()

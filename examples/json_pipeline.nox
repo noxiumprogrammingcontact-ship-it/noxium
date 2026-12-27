@@ -1,0 +1,51 @@
+owner main
+
+import c all
+import c fs
+import c json
+import c noxmap
+
+// JSON data pipeline example
+
+struct Record {
+    id
+    name
+    score
+}
+
+f"make_record" paras(id, name, score) {
+    return Record{id: id, name: name, score: score}
+}
+
+f"main" paras() {
+    var records = [
+        make_record(1, "Nova", 95),
+        make_record(2, "Kai", 72),
+        make_record(3, "Mira", 88)
+    ]
+
+    var passed = []
+    for r in records {
+        if r.score >= 80 {
+            passed = append_to_list(passed, {"id": r.id, "name": r.name, "score": r.score})
+        }
+    }
+
+    var summary = {
+        "total": length_of(records),
+        "passed": length_of(passed),
+        "items": passed
+    }
+
+    var path = "/tmp/nox_pipeline.json"
+    fs.write(path, json.encode(summary))
+    io.print("wrote {path}")
+
+    var loaded = json.decode(fs.read(path))
+    io.print("total={loaded[\"total\"]} passed={loaded[\"passed\"]}")
+    for item in loaded["items"] {
+        io.print("pass: {item[\"name\"]} ({item[\"score\"]})")
+    }
+}
+
+main()

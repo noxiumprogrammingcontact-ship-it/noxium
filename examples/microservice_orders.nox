@@ -1,0 +1,36 @@
+owner main
+
+import c all
+import c microservices
+import c json
+
+// Orders microservice example
+
+f"list_orders" paras(request) {
+    return {
+        "orders": [
+            {"id": 1, "item": "widget", "qty": 2},
+            {"id": 2, "item": "gadget", "qty": 1}
+        ]
+    }
+}
+
+f"create_order" paras(request) {
+    var body = json.decode(request["body"])
+    return {
+        "created": true,
+        "order": body
+    }
+}
+
+f"main" paras() {
+    var svc = microservice("orders", "0.1.0", "127.0.0.1", 8091)
+    service_route(svc, "GET", "/orders", list_orders)
+    service_route(svc, "POST", "/orders", create_order)
+
+    io.print("Orders microservice on http://127.0.0.1:8091")
+    io.print("Routes: GET /health GET /info GET /orders POST /orders")
+    service_start(svc)
+}
+
+main()
