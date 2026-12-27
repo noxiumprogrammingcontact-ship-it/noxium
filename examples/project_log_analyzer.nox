@@ -1,0 +1,25 @@
+owner main
+import c all
+import c fs
+import c text
+
+// Small project: log analyzer
+
+f"main" paras() {
+    var path = "/tmp/app.log"
+    fs.write(path, "INFO start\nERROR failed db\nINFO retry\nERROR timeout\nINFO done\n")
+
+    var lines = split_text(fs.read(path), "\n")
+    var errors = 0
+    var infos = 0
+
+    for line in lines {
+        if contains(line, "ERROR") { errors = errors + 1 }
+        if contains(line, "INFO") { infos = infos + 1 }
+    }
+
+    io.print("infos={infos}")
+    io.print("errors={errors}")
+}
+
+main()

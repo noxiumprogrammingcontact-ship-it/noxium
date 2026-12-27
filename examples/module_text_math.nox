@@ -1,0 +1,24 @@
+owner main
+import c all
+import c text
+import c math
+
+f"main" paras() {
+    var s = "  Noxium Language  "
+    io.print(trim_text(s))
+    io.print(make_uppercase("noxium"))
+    io.print(make_lowercase("NOXIUM"))
+    io.print(replace_text("hello world", "world", "noxium"))
+    io.print(to_text(length_of_text("hello")))
+    io.print(to_text(text_contains("noxium", "ox")))
+
+    io.print(to_text(absolute_value(-12)))
+    io.print(to_text(square_root_of(81)))
+    io.print(to_text(power_of(2, 5)))
+    io.print(to_text(smallest_of(3, 9)))
+    io.print(to_text(largest_of(3, 9)))
+    io.print(to_text(round_down(3.9)))
+    io.print(to_text(round_up(3.1)))
+}
+
+main()

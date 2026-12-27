@@ -1,0 +1,20 @@
+owner main
+import c all
+import c time
+import c convert
+import c types
+import c characters
+
+f"main" paras() {
+    io.print(to_text(current_timestamp() > 0))
+    io.print(to_text(to_whole_number("42")))
+    io.print(to_text(to_number("3.5")))
+    io.print(to_text(42))
+    io.print(type_of("hello"))
+    io.print(type_of(123))
+    io.print(to_text(is_digit("9")))
+    io.print(to_text(is_letter("A")))
+    io.print(to_text(is_space(" ")))
+}
+
+main()

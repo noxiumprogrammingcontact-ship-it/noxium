@@ -1,0 +1,30 @@
+owner main
+import c all
+import c fs
+import c json
+
+// Small project: config loader + validation
+
+f"load_config" paras(path) {
+    if not fs.exists(path) {
+        throw "config not found: {path}"
+    }
+    var cfg = json.decode(fs.read(path))
+    if not has_key(cfg, "name") { throw "missing name" }
+    if not has_key(cfg, "port") { throw "missing port" }
+    return cfg
+}
+
+f"main" paras() {
+    var path = "/tmp/app_config.json"
+    fs.write(path, json.encode({"name":"demo","port":8080,"debug":true}))
+
+    attempt {
+        var cfg = load_config(path)
+        io.print("app={cfg[\"name\"]} port={cfg[\"port\"]} debug={cfg[\"debug\"]}")
+    } handle err {
+        io.print("config error: {err}")
+    }
+}
+
+main()

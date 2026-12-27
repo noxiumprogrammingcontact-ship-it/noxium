@@ -1,0 +1,31 @@
+owner main
+import c all
+import c fs
+import c json
+
+// Small project: todo list stored in JSON file
+
+f"load_todos" paras(path) {
+    if not fs.exists(path) { return [] }
+    return json.decode(fs.read(path))
+}
+
+f"save_todos" paras(path, todos) {
+    fs.write(path, json.encode(todos))
+}
+
+f"main" paras() {
+    var path = "/tmp/nox_todos.json"
+    var todos = load_todos(path)
+
+    todos = append_to_list(todos, {"id": 1, "task": "Learn Noxium", "done": false})
+    todos = append_to_list(todos, {"id": 2, "task": "Build API", "done": true})
+
+    save_todos(path, todos)
+
+    for todo in todos {
+        io.print("[{todo[\"id\"]}] {todo[\"task\"]} done={todo[\"done\"]}")
+    }
+}
+
+main()

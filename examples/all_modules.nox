@@ -1,0 +1,63 @@
+owner main
+
+import c all
+import c io
+import c text
+import c math
+import c memory
+import c time
+import c characters
+import c convert
+import c data
+import c net
+import c microservices
+import c quantum
+import c sentinel
+import c forge
+import c nexus
+import c pulse
+import c vault
+import c cosmos
+import c vision
+import c neural
+import c genesis
+import c types
+import c noxmap
+import c fs
+import c json
+import c env
+import c process
+
+f"main" paras() {
+    io.print("== all modules smoke ==")
+
+    io.print(text.make_uppercase("noxium"))
+    io.print(to_text(math.absolute_value(-9)))
+    io.print(to_text(memory.to_whole_number("42")))
+    io.print(to_text(characters.is_digit("7")))
+    io.print(to_text(convert.to_number("3.5")))
+    io.print(to_text(data.length_of([1,2,3])))
+    io.print(types.type_of("hello"))
+
+    var m = noxmap.make("k", 1)
+    noxmap.set(m, "x", 2)
+    io.print(to_text(noxmap.get(m, "k")))
+
+    fs.write("/tmp/nox_allmods.txt", "ok")
+    io.print(fs.read("/tmp/nox_allmods.txt"))
+    io.print(json.encode({"a":1}))
+
+    env.set("NOX_EX", "1")
+    io.print(env.get("NOX_EX"))
+    io.print(to_text(length_of(process.cwd()) > 0))
+
+    vault.set("token", "abc")
+    io.print(vault.get("token"))
+    io.print(safe_hash("abc"))
+    pulse.log("example run")
+    io.print(to_text(quantum_workers()))
+
+    io.print("== done ==")
+}
+
+main()

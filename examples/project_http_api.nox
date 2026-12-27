@@ -1,0 +1,25 @@
+owner main
+import c all
+import c net
+import c json
+
+// Small project: task API
+
+f"list_tasks" paras(request) {
+    return {"tasks": [{"id":1,"title":"Ship Noxium"},{"id":2,"title":"Build IDE"}]}
+}
+
+f"create_task" paras(request) {
+    var body = json.decode(request["body"])
+    return {"created": true, "task": body}
+}
+
+f"main" paras() {
+    var server = http_server("127.0.0.1", 8092)
+    http_get(server, "/tasks", list_tasks)
+    http_post(server, "/tasks", create_task)
+    io.print("Task API on http://127.0.0.1:8092")
+    http_start(server)
+}
+
+main()

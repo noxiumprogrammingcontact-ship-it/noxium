@@ -1,0 +1,22 @@
+owner main
+import c all
+import c fs
+import c json
+import c env
+import c process
+
+f"main" paras() {
+    var path = "/tmp/nox_cfg.json"
+    var cfg = {"app": "demo", "port": 8080, "debug": true}
+    fs.write(path, json.encode(cfg))
+    io.print(fs.read(path))
+
+    var loaded = json.decode(fs.read(path))
+    io.print(loaded["app"])
+
+    env.set("APP_PORT", "8080")
+    io.print(env.get("APP_PORT"))
+    io.print(process.cwd())
+}
+
+main()

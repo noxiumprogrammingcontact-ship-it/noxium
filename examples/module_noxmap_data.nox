@@ -1,0 +1,21 @@
+owner main
+import c all
+import c noxmap
+import c data
+
+f"main" paras() {
+    var m = noxmap.make("name", "nova", "score", 10)
+    noxmap.set(m, "score", 20)
+    io.print(noxmap.get(m, "name"))
+    io.print(to_text(noxmap.get(m, "score")))
+    io.print(to_text(noxmap.has(m, "name")))
+    io.print(to_text(noxmap.len(m)))
+
+    var xs = [1,2,3]
+    xs = append_to_list(xs, 4)
+    io.print(to_text(length_of(xs)))
+    io.print(to_text(contains_item(xs, 3)))
+    io.print(to_text(has_key({"a":1}, "a")))
+}
+
+main()
