@@ -161,6 +161,10 @@ func main() {
 				os.Setenv("NOX_ALLOW_FS", "1")
 			case "--no-fs":
 				os.Setenv("NOX_ALLOW_FS", "0")
+			case "--allow-net":
+				os.Setenv("NOX_ALLOW_NET", "1")
+			case "--no-net":
+				os.Setenv("NOX_ALLOW_NET", "0")
 			default:
 				if strings.HasPrefix(os.Args[i], "-") { fmt.Fprintln(os.Stderr, "unknown flag:", os.Args[i]); os.Exit(1) }
 				fileArg = os.Args[i]

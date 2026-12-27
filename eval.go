@@ -110,6 +110,20 @@ func (e *Eval) installAliases() {
 		os.Exit(code)
 		return nil, nil
 	}}
+	e.Globals["path_join"] = &BuiltinFn{Name: "path_join", Fn: func(ev *Eval, args []Value) (Value, error) {
+		parts := []string{}
+		for _, a := range args { parts = append(parts, sval(a)) }
+		return filepath.Join(parts...), nil
+	}}
+	e.Globals["path_dir"] = &BuiltinFn{Name: "path_dir", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return "", nil }; return filepath.Dir(sval(args[0])), nil
+	}}
+	e.Globals["path_base"] = &BuiltinFn{Name: "path_base", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return "", nil }; return filepath.Base(sval(args[0])), nil
+	}}
+	e.Globals["path_ext"] = &BuiltinFn{Name: "path_ext", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return "", nil }; return filepath.Ext(sval(args[0])), nil
+	}}
 }
 
 func (e *Eval) pushFrame(name string) { e.stack = append(e.stack, name) }
@@ -1365,6 +1379,9 @@ func (e *Eval) installNetBuiltins() {
 		if !ok {
 			return nil, errors.New("http_start expects an HTTP server")
 		}
+		if os.Getenv("NOX_SAFE") == "1" || os.Getenv("NOX_ALLOW_NET") == "0" {
+			return nil, errors.New("network start disabled by NOX_SAFE/NOX_ALLOW_NET")
+		}
 		server.Server = &http.Server{Addr: server.Addr, Handler: server.Mux}
 		if err := server.Server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			return nil, err
@@ -2410,6 +2427,8 @@ func (e *Eval) loadImport(name string) error {
 	case "path":
 		e.Globals["path"] = map[string]Value{
 			"abs": e.Globals["file_abs"], "name": e.Globals["file_name"],
+			"join": e.Globals["path_join"], "dir": e.Globals["path_dir"],
+			"base": e.Globals["path_base"], "ext": e.Globals["path_ext"],
 		}
 
 	case "c env", "c_env", "c/env", "env":
