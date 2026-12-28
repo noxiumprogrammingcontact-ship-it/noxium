@@ -142,7 +142,7 @@ func main() {
 	switch os.Args[1] {
 	case "run":
 		if len(os.Args) < 3 {
-			fmt.Fprintln(os.Stderr, "usage: noxium run [--native] [--safe] [--allow-run] [--allow-fs] <file.nox>")
+			fmt.Fprintln(os.Stderr, "usage: noxium run [--native] [--safe] [--allow-run] [--allow-fs] [--allow-net] <file.nox>")
 			os.Exit(1)
 		}
 		native := false
@@ -189,7 +189,11 @@ func main() {
 			key := fmt.Sprintf("%x", sha1Like(abs+fmt.Sprint(st.Size())+fmt.Sprint(st.ModTime().UnixNano())))
 			out := filepath.Join(cacheDir, key)
 			if _, err := os.Stat(out); err != nil {
-				if err := buildC(prog, out); err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
+				if err := buildC(prog, out); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					fmt.Fprintln(os.Stderr, "hint: --native supports a subset; use `noxium run` for full language support")
+					os.Exit(1)
+				}
 			}
 			cmd := exec.Command(out)
 			cmd.Stdout = os.Stdout; cmd.Stderr = os.Stderr; cmd.Stdin = os.Stdin

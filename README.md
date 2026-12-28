@@ -239,6 +239,7 @@ For supported numeric/system subset programs, native AOT builds run at C-compile
 NOX_SAFE=1 noxium run app.nox
 NOX_ALLOW_RUN=0 noxium run app.nox
 NOX_ALLOW_FS=0 noxium run app.nox
+NOX_ALLOW_NET=0 noxium run app.nox
 noxium run --safe app.nox
 ```
 
