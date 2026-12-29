@@ -36,12 +36,17 @@ type BuiltinFn struct {
 	Fn   func(*Eval, []Value) (Value, error)
 }
 type FuncVal struct{ Def *FuncDef }
+type NoxiumHTTPRoute struct {
+	Method  string
+	Handler Value
+}
 type NoxiumHTTPServer struct {
 	Addr   string
 	Mux    *http.ServeMux
 	Eval   *Eval
 	Lock   sync.Mutex
 	Server *http.Server
+	Routes map[string][]NoxiumHTTPRoute
 }
 
 type ReturnSignal struct{ V Value }
@@ -1304,6 +1309,7 @@ func (e *Eval) installNetBuiltins() {
 			Addr: host + ":" + fmt.Sprint(port),
 			Mux:  http.NewServeMux(),
 			Eval: ev,
+			Routes: map[string][]NoxiumHTTPRoute{},
 		}, nil
 	}}
 
@@ -1321,52 +1327,65 @@ func (e *Eval) installNetBuiltins() {
 				return nil, fmt.Errorf("http_%s expects a route beginning with /", strings.ToLower(method))
 			}
 			handler := args[2]
-			server.Mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != method {
-					http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-					return
-				}
-				body, _ := io.ReadAll(io.LimitReader(r.Body, 4<<20))
-				headers := map[string]Value{}
-				for key, values := range r.Header {
-					if len(values) > 0 {
-						headers[key] = values[0]
+			server.Lock.Lock()
+			if server.Routes == nil { server.Routes = map[string][]NoxiumHTTPRoute{} }
+			already := false
+			for i, rt := range server.Routes[path] {
+				if rt.Method == method { server.Routes[path][i].Handler = handler; already = true; break }
+			}
+			if !already {
+				server.Routes[path] = append(server.Routes[path], NoxiumHTTPRoute{Method: method, Handler: handler})
+			}
+			first := len(server.Routes[path]) == 1 && !already
+			server.Lock.Unlock()
+			if first {
+				p := path
+				server.Mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
+					server.Lock.Lock()
+					var h Value
+					found := false
+					for _, rt := range server.Routes[p] {
+						if rt.Method == r.Method { h = rt.Handler; found = true; break }
 					}
-				}
-				query := map[string]Value{}
-				for key, values := range r.URL.Query() {
-					if len(values) > 0 {
-						query[key] = values[0]
-					}
-				}
-				request := map[string]Value{
-					"method":  r.Method,
-					"path":    r.URL.Path,
-					"query":   query,
-					"headers": headers,
-					"body":    string(body),
-				}
-
-				server.Lock.Lock()
-				result, err := ev.callHTTPHandler(handler, request)
-				server.Lock.Unlock()
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusInternalServerError)
-					return
-				}
-				if resultMap, ok := result.(map[string]Value); ok {
-					w.Header().Set("Content-Type", "application/json; charset=utf-8")
-					encoded, encodeErr := json.Marshal(toJSON(resultMap))
-					if encodeErr != nil {
-						http.Error(w, encodeErr.Error(), http.StatusInternalServerError)
+					server.Lock.Unlock()
+					if !found {
+						http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 						return
 					}
-					_, _ = w.Write(encoded)
-					return
-				}
-				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-				_, _ = io.WriteString(w, sval(result))
-			})
+					body, _ := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+					headers := map[string]Value{}
+					for key, values := range r.Header {
+						if len(values) > 0 { headers[key] = values[0] }
+					}
+					query := map[string]Value{}
+					for key, values := range r.URL.Query() {
+						if len(values) > 0 { query[key] = values[0] }
+					}
+					request := map[string]Value{
+						"method":  r.Method,
+						"path":    r.URL.Path,
+						"query":   query,
+						"headers": headers,
+						"body":    string(body),
+					}
+					server.Lock.Lock()
+					result, err := ev.callHTTPHandler(h, request)
+					server.Lock.Unlock()
+					if err != nil {
+						http.Error(w, err.Error(), http.StatusInternalServerError)
+						return
+					}
+					if resultMap, ok := result.(map[string]Value); ok {
+						w.Header().Set("Content-Type", "application/json; charset=utf-8")
+						encoded, encodeErr := json.Marshal(toJSON(resultMap))
+						if encodeErr != nil { http.Error(w, encodeErr.Error(), http.StatusInternalServerError); return }
+						_, _ = w.Write(encoded)
+						return
+					}
+					w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+					_, _ = io.WriteString(w, sval(result))
+				})
+			}
 			return true, nil
 		}}
 	}
