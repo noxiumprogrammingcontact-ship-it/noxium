@@ -44,6 +44,7 @@ func printDocs() {
 	fmt.Println("  math      sqrt/power/abs/floor/ceil/min/max/random")
 	fmt.Println("  data      list/map helpers, range, json helpers")
 	fmt.Println("  noxmap    make/get/set/put/has/delete/remove/keys/values/len/merge")
+	fmt.Println("  noxchart  load_csv/save_csv/count_rows/keep_rows_where/sort_rows_by/first_rows/group_sum/make_bar_chart/make_line_chart/make_pie_chart")
 	fmt.Println("  fs        read/write/append/exists/is_file/size/modified/abs/name")
 	fmt.Println("  json      encode/decode/pretty/read/make/parse")
 	fmt.Println("  env       get/set/cwd/args")

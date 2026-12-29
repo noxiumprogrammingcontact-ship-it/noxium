@@ -1,0 +1,36 @@
+owner main
+
+import c all
+import c noxchart
+
+f"main" paras() {
+    var data = load_csv("examples/sales_demo.csv")
+    io.print("rows: {count_rows(data)}")
+
+    var march = keep_rows_where(data, "month", "March")
+    io.print("March rows: {count_rows(march)}")
+
+    var sorted = sort_rows_by(data, "revenue", "down")
+    var top5 = first_rows(sorted, 5)
+    io.print("Top 5 by revenue:")
+    var i = 0
+    while i < len(top5) {
+        io.print("  {top5[i][\"product\"]} - {top5[i][\"revenue\"]}")
+        i = i + 1
+    }
+
+    var total = sum_column(data, "revenue")
+    var avg = average_column(data, "revenue")
+    io.print("Total: {total}")
+    io.print("Average: {avg}")
+
+    var grouped = group_sum(data, "product", "revenue")
+    io.print("Grouped: {json.encode(grouped)}")
+
+    make_bar_chart(top5, "product", "revenue", "Top 5 Products by Revenue", "/tmp/top_products.png")
+    make_line_chart(sorted, "product", "revenue", "Revenue by Product", "/tmp/revenue_line.png")
+    make_pie_chart(grouped, "product", "revenue", "Revenue Share", "/tmp/revenue_pie.png")
+    io.print("charts saved to /tmp/top_products.png, /tmp/revenue_line.png, /tmp/revenue_pie.png")
+}
+
+main()

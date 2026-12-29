@@ -1,6 +1,9 @@
 package main
 
 import (
+	"encoding/csv"
+	"sort"
+	"strconv"
 	"os/exec"
 	"bufio"
 	"crypto/sha256"
@@ -1570,6 +1573,116 @@ func (e *Eval) installMicroservicesBuiltins() {
 func (e *Eval) installAdvancedModules() {
 	vault := map[string]string{}
 
+	// noxchart: plain-English data + chart module (data ops in Go, chart render via python3/matplotlib).
+	e.Globals["load_csv"] = &BuiltinFn{Name: "load_csv", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return nil, errors.New("load_csv expects a file path") }
+		b, err := os.ReadFile(sval(args[0])); if err != nil { return nil, err }
+		r := csv.NewReader(strings.NewReader(string(b)))
+		rows, err := r.ReadAll(); if err != nil { return nil, err }
+		if len(rows) == 0 { return []Value{}, nil }
+		headers := rows[0]
+		out := []Value{}
+		for _, row := range rows[1:] {
+			m := map[string]Value{}
+			for i, h := range headers {
+				if i < len(row) { m[h] = parseCSVValue(row[i]) } else { m[h] = "" }
+			}
+			out = append(out, m)
+		}
+		return out, nil
+	}}
+	e.Globals["save_csv"] = &BuiltinFn{Name: "save_csv", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("save_csv expects rows and file path") }
+		rows, ok := args[0].([]Value); if !ok { return nil, errors.New("save_csv expects a list of maps") }
+		path := sval(args[1])
+		if len(rows) == 0 { return os.WriteFile(path, []byte(""), 0644) == nil, nil }
+		headers := []string{}; seen := map[string]bool{}
+		for _, rv := range rows { if m, ok := rv.(map[string]Value); ok { for k := range m { if !seen[k] { seen[k]=true; headers=append(headers,k) } } } }
+		sort.Strings(headers)
+		var buf strings.Builder; w := csv.NewWriter(&buf); _ = w.Write(headers)
+		for _, rv := range rows { m,_ := rv.(map[string]Value); line := []string{}; for _, h := range headers { line = append(line, sval(m[h])) }; _ = w.Write(line) }
+		w.Flush(); return true, os.WriteFile(path, []byte(buf.String()), 0644)
+	}}
+	e.Globals["count_rows"] = &BuiltinFn{Name: "count_rows", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return 0, nil }; rows, ok := args[0].([]Value); if !ok { return 0, nil }; return int64(len(rows)), nil
+	}}
+	e.Globals["keep_rows_where"] = &BuiltinFn{Name: "keep_rows_where", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 3 { return nil, errors.New("keep_rows_where expects rows, column, value") }
+		rows, ok := args[0].([]Value); if !ok { return nil, errors.New("keep_rows_where expects a list") }
+		col, want := sval(args[1]), sval(args[2]); out := []Value{}
+		for _, rv := range rows { if m, ok := rv.(map[string]Value); ok && sval(m[col]) == want { out = append(out, rv) } }
+		return out, nil
+	}}
+	e.Globals["sort_rows_by"] = &BuiltinFn{Name: "sort_rows_by", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 3 { return nil, errors.New("sort_rows_by expects rows, column, up|down") }
+		rowsIn, ok := args[0].([]Value); if !ok { return nil, errors.New("sort_rows_by expects a list") }
+		col, dir := sval(args[1]), strings.ToLower(sval(args[2]))
+		rows := append([]Value{}, rowsIn...)
+		sort.SliceStable(rows, func(i,j int) bool {
+			mi,_ := rows[i].(map[string]Value); mj,_ := rows[j].(map[string]Value)
+			aNum, aErr := strconv.ParseFloat(sval(mi[col]), 64); bNum, bErr := strconv.ParseFloat(sval(mj[col]), 64)
+			less := false
+			if aErr == nil && bErr == nil { less = aNum < bNum } else { less = sval(mi[col]) < sval(mj[col]) }
+			if dir == "down" || dir == "desc" { return !less }; return less
+		})
+		return rows, nil
+	}}
+	e.Globals["first_rows"] = &BuiltinFn{Name: "first_rows", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("first_rows expects rows and n") }
+		rows, _ := args[0].([]Value); n := int(toInt(args[1])); if n < 0 { n = 0 }; if n > len(rows) { n = len(rows) }; return rows[:n], nil
+	}}
+	e.Globals["last_rows"] = &BuiltinFn{Name: "last_rows", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("last_rows expects rows and n") }
+		rows, _ := args[0].([]Value); n := int(toInt(args[1])); if n < 0 { n = 0 }; if n > len(rows) { n = len(rows) }; return rows[len(rows)-n:], nil
+	}}
+	e.Globals["pick_columns"] = &BuiltinFn{Name: "pick_columns", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("pick_columns expects rows and columns list") }
+		rows, _ := args[0].([]Value); cols, _ := args[1].([]Value); out := []Value{}
+		for _, rv := range rows { m,_ := rv.(map[string]Value); nm := map[string]Value{}; for _, c := range cols { k:=sval(c); nm[k]=m[k] }; out = append(out, nm) }
+		return out, nil
+	}}
+	e.Globals["column_values"] = &BuiltinFn{Name: "column_values", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("column_values expects rows and column") }
+		rows, _ := args[0].([]Value); col := sval(args[1]); out := []Value{}
+		for _, rv := range rows { m,_ := rv.(map[string]Value); out = append(out, m[col]) }; return out, nil
+	}}
+	e.Globals["sum_column"] = &BuiltinFn{Name: "sum_column", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("sum_column expects rows and column") }
+		rows, _ := args[0].([]Value); col := sval(args[1]); total := 0.0
+		for _, rv := range rows { m,_ := rv.(map[string]Value); if v,err := strconv.ParseFloat(sval(m[col]),64); err==nil { total += v } }
+		return total, nil
+	}}
+	e.Globals["average_column"] = &BuiltinFn{Name: "average_column", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("average_column expects rows and column") }
+		rows, _ := args[0].([]Value); col := sval(args[1]); total := 0.0; n := 0.0
+		for _, rv := range rows { m,_ := rv.(map[string]Value); if v,err := strconv.ParseFloat(sval(m[col]),64); err==nil { total += v; n++ } }
+		if n==0 { return 0.0, nil }; return total/n, nil
+	}}
+	e.Globals["group_sum"] = &BuiltinFn{Name: "group_sum", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 3 { return nil, errors.New("group_sum expects rows, group_column, value_column") }
+		rows, _ := args[0].([]Value); gcol, vcol := sval(args[1]), sval(args[2]); order := []string{}; sums := map[string]float64{}
+		for _, rv := range rows { m,_ := rv.(map[string]Value); k := sval(m[gcol]); if _,ok := sums[k]; !ok { order = append(order,k) }; if v,err := strconv.ParseFloat(sval(m[vcol]),64); err==nil { sums[k]+=v } }
+		out := []Value{}; for _, k := range order { out = append(out, map[string]Value{gcol:k, vcol:sums[k]}) }; return out, nil
+	}}
+	chartFn := func(kind string) *BuiltinFn {
+		return &BuiltinFn{Name: "make_" + kind + "_chart", Fn: func(ev *Eval, args []Value) (Value, error) {
+			if len(args) < 5 { return nil, fmt.Errorf("make_%s_chart expects rows, x_col, y_col, title, out_file", kind) }
+			rows, _ := args[0].([]Value); xcol, ycol, title, outPath := sval(args[1]), sval(args[2]), sval(args[3]), sval(args[4])
+			xs := []string{}; ys := []float64{}
+			for _, rv := range rows { m,_ := rv.(map[string]Value); xs = append(xs, sval(m[xcol])); v,err := strconv.ParseFloat(sval(m[ycol]),64); if err!=nil { v=0 }; ys = append(ys, v) }
+			xj, _ := json.Marshal(xs); yj, _ := json.Marshal(ys)
+			code := buildChartPy(kind, string(xj), string(yj), title, xcol, ycol, outPath)
+			cmd := exec.Command("python3", "-c", code)
+			out, err := cmd.CombinedOutput()
+			if err != nil { return nil, fmt.Errorf("chart render failed: %v: %s", err, string(out)) }
+			return outPath, nil
+		}}
+	}
+	e.Globals["make_bar_chart"] = chartFn("bar")
+	e.Globals["make_line_chart"] = chartFn("line")
+	e.Globals["make_pie_chart"] = chartFn("pie")
+	e.Globals["make_scatter_chart"] = chartFn("scatter")
+
 	// c types: explicit runtime conversion and type inspection for programs
 	// that intentionally use untyped struct fields and variables.
 	change := &BuiltinFn{Name: "change_to", Fn: func(ev *Eval, args []Value) (Value, error) {
@@ -2489,6 +2602,7 @@ func (e *Eval) loadImport(name string) error {
 		_ = e.loadImport("c process")
 		_ = e.loadImport("c net")
 		_ = e.loadImport("c microservices")
+		_ = e.loadImport("c noxchart")
 		_ = e.loadImport("c quantum")
 		_ = e.loadImport("c sentinel")
 		_ = e.loadImport("c forge")
@@ -2592,6 +2706,19 @@ func (e *Eval) loadImport(name string) error {
 	case "c genesis", "c_genesis", "c/genesis", "genesis":
 		e.Globals["c_genesis"] = map[string]Value{"make_list": e.Globals["genesis_make_list"], "create_list": e.Globals["create_list"], "timestamp": e.Globals["genesis_timestamp"], "current_time": e.Globals["current_time"], "list": e.Globals["genesis_make_list"], "now": e.Globals["genesis_timestamp"]}
 		e.Globals["genesis"] = e.Globals["c_genesis"]
+	case "c noxchart", "c_noxchart", "c/noxchart", "noxchart", "chart", "charts", "datachart":
+		e.Globals["c_noxchart"] = map[string]Value{
+			"load_csv": e.Globals["load_csv"], "save_csv": e.Globals["save_csv"],
+			"count_rows": e.Globals["count_rows"], "keep_rows_where": e.Globals["keep_rows_where"],
+			"sort_rows_by": e.Globals["sort_rows_by"], "first_rows": e.Globals["first_rows"],
+			"last_rows": e.Globals["last_rows"], "pick_columns": e.Globals["pick_columns"],
+			"column_values": e.Globals["column_values"], "sum_column": e.Globals["sum_column"],
+			"average_column": e.Globals["average_column"], "group_sum": e.Globals["group_sum"],
+			"make_bar_chart": e.Globals["make_bar_chart"], "make_line_chart": e.Globals["make_line_chart"],
+			"make_pie_chart": e.Globals["make_pie_chart"], "make_scatter_chart": e.Globals["make_scatter_chart"],
+		}
+		e.Globals["noxchart"] = e.Globals["c_noxchart"]
+
 	case "c types", "c_types", "c/types", "types":
 		e.Globals["c_types"] = map[string]Value{
 			"change_to":     e.Globals["change_to"],
@@ -3802,4 +3929,48 @@ func runRepl() {
 			fmt.Println(err)
 		}
 	}
+}
+
+func parseCSVValue(s string) Value {
+	s = strings.TrimSpace(s)
+	if s == "" { return "" }
+	if i, err := strconv.ParseInt(s, 10, 64); err == nil { return i }
+	if f, err := strconv.ParseFloat(s, 64); err == nil { return f }
+	if s == "true" { return true }
+	if s == "false" { return false }
+	return s
+}
+
+func buildChartPy(kind, xj, yj, title, xlabel, ylabel, outPath string) string {
+	// simple matplotlib chart renderer
+	esc := func(v string) string { b,_ := json.Marshal(v); return string(b) }
+	return fmt.Sprintf(`import json, matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+xs = json.loads(%s)
+ys = json.loads(%s)
+title = %s
+xlabel = %s
+ylabel = %s
+out = %s
+kind = %s
+plt.figure(figsize=(8,4.5))
+if kind == 'bar':
+    plt.bar(xs, ys)
+elif kind == 'line':
+    plt.plot(xs, ys, marker='o')
+elif kind == 'pie':
+    plt.pie(ys, labels=xs, autopct='%%1.1f%%%%')
+elif kind == 'scatter':
+    plt.scatter(xs, ys)
+else:
+    plt.plot(xs, ys)
+if kind != 'pie':
+    plt.xlabel(xlabel)
+    plt.ylabel(ylabel)
+plt.title(title)
+plt.tight_layout()
+plt.savefig(out, dpi=150)
+print(out)
+`, esc(xj), esc(yj), esc(title), esc(xlabel), esc(ylabel), esc(outPath), esc(kind))
 }

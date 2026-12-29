@@ -1,0 +1,161 @@
+owner main
+
+import c all
+import c net
+import c json
+import c time
+
+// Larger Noxium REST API for practicing curl.
+// Run: noxium run examples/rest_api_practice.nox
+// Base URL: http://127.0.0.1:8088
+
+var tasks = [
+    {"id": 1, "title": "Learn Noxium basics", "done": true, "tag": "learn"},
+    {"id": 2, "title": "Practice curl GET", "done": false, "tag": "api"},
+    {"id": 3, "title": "Build a REST API", "done": false, "tag": "noxium"}
+]
+var next_id = 4
+var notes = [
+    {"id": 1, "text": "Noxium Nexus is live", "tag": "nexus"}
+]
+var next_note_id = 2
+
+f"health" paras(request) {
+    return {
+        "ok": true,
+        "service": "noxium-rest-practice",
+        "time": current_timestamp(),
+        "routes": ["/health", "/version", "/stats", "/tasks", "/tasks/create", "/tasks/update", "/tasks/delete", "/tasks/clear", "/notes", "/notes/create", "/notes/delete", "/echo"]
+    }
+}
+
+f"version" paras(request) {
+    return {"name": "noxium-rest-practice", "version": "1.0.0", "language": "noxium"}
+}
+
+f"stats" paras(request) {
+    return {
+        "tasks_total": len(tasks),
+        "notes_total": len(notes),
+        "service": "noxium-rest-practice"
+    }
+}
+
+f"list_tasks" paras(request) {
+    return {"count": len(tasks), "tasks": tasks}
+}
+
+f"create_task" paras(request) {
+    var body = json.decode(request["body"])
+    var task = {
+        "id": next_id,
+        "title": body["title"],
+        "done": false,
+        "tag": body["tag"]
+    }
+    push(tasks, task)
+    next_id = next_id + 1
+    return {"created": true, "task": task}
+}
+
+f"update_task" paras(request) {
+    var body = json.decode(request["body"])
+    var id = body["id"]
+    var i = 0
+    var updated = null
+    while i < len(tasks) {
+        if tasks[i]["id"] == id {
+            if body["title"] != null { tasks[i]["title"] = body["title"] }
+            if body["done"] != null { tasks[i]["done"] = body["done"] }
+            if body["tag"] != null { tasks[i]["tag"] = body["tag"] }
+            updated = tasks[i]
+        }
+        i = i + 1
+    }
+    return {"updated": updated != null, "task": updated}
+}
+
+f"delete_task" paras(request) {
+    var body = json.decode(request["body"])
+    var id = body["id"]
+    var out = []
+    var deleted = false
+    var i = 0
+    while i < len(tasks) {
+        if tasks[i]["id"] == id {
+            deleted = true
+        } else {
+            push(out, tasks[i])
+        }
+        i = i + 1
+    }
+    tasks = out
+    return {"deleted": deleted, "id": id, "tasks_total": len(tasks)}
+}
+
+f"clear_tasks" paras(request) {
+    tasks = []
+    next_id = 1
+    return {"cleared": true, "tasks_total": 0}
+}
+
+f"list_notes" paras(request) {
+    return {"count": len(notes), "notes": notes}
+}
+
+f"create_note" paras(request) {
+    var body = json.decode(request["body"])
+    var note = {"id": next_note_id, "text": body["text"], "tag": body["tag"]}
+    push(notes, note)
+    next_note_id = next_note_id + 1
+    return {"created": true, "note": note}
+}
+
+f"delete_note" paras(request) {
+    var body = json.decode(request["body"])
+    var id = body["id"]
+    var out = []
+    var deleted = false
+    var i = 0
+    while i < len(notes) {
+        if notes[i]["id"] == id { deleted = true } else { push(out, notes[i]) }
+        i = i + 1
+    }
+    notes = out
+    return {"deleted": deleted, "id": id}
+}
+
+f"echo" paras(request) {
+    return {
+        "echo": true,
+        "method": request["method"],
+        "path": request["path"],
+        "body": request["body"]
+    }
+}
+
+f"main" paras() {
+    var server = http_server("127.0.0.1", 8088)
+
+    http_get(server, "/health", health)
+    http_get(server, "/version", version)
+    http_get(server, "/stats", stats)
+
+    http_get(server, "/tasks", list_tasks)
+    http_post(server, "/tasks/create", create_task)
+    http_post(server, "/tasks/update", update_task)
+    http_post(server, "/tasks/delete", delete_task)
+    http_post(server, "/tasks/clear", clear_tasks)
+
+    http_get(server, "/notes", list_notes)
+    http_post(server, "/notes/create", create_note)
+    http_post(server, "/notes/delete", delete_note)
+
+    http_post(server, "/echo", echo)
+
+    io.print("Noxium REST Practice API running on http://127.0.0.1:8088")
+    io.print("Try: curl http://127.0.0.1:8088/health")
+    http_start(server)
+}
+
+main()
