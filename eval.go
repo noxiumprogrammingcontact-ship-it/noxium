@@ -1453,6 +1453,7 @@ func (e *Eval) callHTTPHandler(handler Value, request map[string]Value) (Value, 
 
 // installMicroservicesBuiltins builds a small batteries-included service layer
 // on top of c net. A service is a map containing metadata and its HTTP server.
+
 func (e *Eval) installMicroservicesBuiltins() {
 	e.Globals["microservice"] = &BuiltinFn{Name: "microservice", Fn: func(ev *Eval, args []Value) (Value, error) {
 		name, version, host := "noxium-service", "0.1.0", "127.0.0.1"
@@ -1584,11 +1585,60 @@ func (e *Eval) installMicroservicesBuiltins() {
 		}
 		return map[string]Value{"status": service["status"], "healthy": service["status"] == "online"}, nil
 	}}
+	e.installPlainEnglishAliases()
 }
 
 // installAdvancedModules installs the ten Noxium expansion modules. They are
 // intentionally small, dependency-free primitives that compose with Noxium's
 // existing data, file, HTTP, and crypto APIs.
+func (e *Eval) installPlainEnglishAliases() {
+	// Plain-English aliases (JSON/REST/Microservices unified)
+	e.Globals["make_api"] = e.Globals["http_server"]
+	e.Globals["start_api"] = e.Globals["http_start"]
+	e.Globals["stop_api"] = e.Globals["http_stop"]
+	e.Globals["api_get"] = e.Globals["http_get"]
+	e.Globals["api_post"] = e.Globals["http_post"]
+	e.Globals["api_put"] = e.Globals["http_put"]
+	e.Globals["api_delete"] = e.Globals["http_delete"]
+	e.Globals["add_get_route"] = e.Globals["http_get"]
+	e.Globals["add_post_route"] = e.Globals["http_post"]
+	e.Globals["add_put_route"] = e.Globals["http_put"]
+	e.Globals["add_delete_route"] = e.Globals["http_delete"]
+	e.Globals["json_text"] = e.Globals["json_encode"]
+	e.Globals["json_read"] = e.Globals["json_decode"]
+	e.Globals["json_body"] = &BuiltinFn{Name: "json_body", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return nil, errors.New("json_body expects request") }
+		req, ok := args[0].(map[string]Value)
+		if !ok { return nil, errors.New("json_body expects request map") }
+		body := sval(req["body"])
+		if strings.TrimSpace(body) == "" { return map[string]Value{}, nil }
+		var v any
+		if err := json.Unmarshal([]byte(body), &v); err != nil { return nil, err }
+		return fromJSON(v), nil
+	}}
+	e.Globals["json_reply"] = &BuiltinFn{Name: "json_reply", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return nil, nil }
+		return args[0], nil
+	}}
+	e.Globals["make_service"] = e.Globals["microservice"]
+	e.Globals["start_service"] = e.Globals["service_start"]
+	e.Globals["service_get"] = &BuiltinFn{Name: "service_get", Fn: func(ev *Eval, args []Value) (Value, error) {
+		// service_get(service, path, handler)
+		return e.Globals["service_route"].(*BuiltinFn).Fn(ev, append([]Value{args[0], "GET"}, args[1:]...))
+	}}
+	e.Globals["service_post"] = &BuiltinFn{Name: "service_post", Fn: func(ev *Eval, args []Value) (Value, error) {
+		return e.Globals["service_route"].(*BuiltinFn).Fn(ev, append([]Value{args[0], "POST"}, args[1:]...))
+	}}
+	e.Globals["service_put"] = &BuiltinFn{Name: "service_put", Fn: func(ev *Eval, args []Value) (Value, error) {
+		return e.Globals["service_route"].(*BuiltinFn).Fn(ev, append([]Value{args[0], "PUT"}, args[1:]...))
+	}}
+	e.Globals["service_delete"] = &BuiltinFn{Name: "service_delete", Fn: func(ev *Eval, args []Value) (Value, error) {
+		return e.Globals["service_route"].(*BuiltinFn).Fn(ev, append([]Value{args[0], "DELETE"}, args[1:]...))
+	}}
+
+
+}
+
 func (e *Eval) installAdvancedModules() {
 	vault := map[string]string{}
 
@@ -2601,6 +2651,7 @@ func (e *Eval) loadImport(name string) error {
 			"encode": e.Globals["json_encode"], "decode": e.Globals["json_decode"],
 			"pretty": e.Globals["make_pretty_json"], "read": e.Globals["read_json"],
 			"make": e.Globals["make_json"], "parse": e.Globals["json_decode"],
+			"text": e.Globals["json_text"], "body": e.Globals["json_body"], "reply": e.Globals["json_reply"],
 		}
 		e.Globals["json"] = e.Globals["c_json"]
 
@@ -2679,8 +2730,9 @@ func (e *Eval) loadImport(name string) error {
 		e.Globals["network"] = e.Globals["c_net"]
 		e.Globals["net"] = e.Globals["c_net"]
 
-	case "c microservices", "c_microservices", "c/microservices", "microservices", "services":
+	case "c microservices", "c_microservices", "c/microservices", "microservices", "services", "c rest", "c_rest", "c/rest", "rest", "rest_api", "api":
 		e.Globals["c_microservices"] = map[string]Value{
+			// microservice
 			"microservice":   e.Globals["microservice"],
 			"service_route":  e.Globals["service_route"],
 			"service_start":  e.Globals["service_start"],
@@ -2691,9 +2743,34 @@ func (e *Eval) loadImport(name string) error {
 			"start":          e.Globals["service_start"],
 			"info":           e.Globals["service_info"],
 			"health":         e.Globals["service_health"],
+			// plain english
+			"make_service": e.Globals["make_service"],
+			"start_service": e.Globals["start_service"],
+			"service_get": e.Globals["service_get"],
+			"service_post": e.Globals["service_post"],
+			"service_put": e.Globals["service_put"],
+			"service_delete": e.Globals["service_delete"],
+			// rest api (merged into microservices)
+			"make_api": e.Globals["make_api"],
+			"start_api": e.Globals["start_api"],
+			"stop_api": e.Globals["stop_api"],
+			"api_get": e.Globals["api_get"],
+			"api_post": e.Globals["api_post"],
+			"api_put": e.Globals["api_put"],
+			"api_delete": e.Globals["api_delete"],
+			"add_get_route": e.Globals["add_get_route"],
+			"add_post_route": e.Globals["add_post_route"],
+			"add_put_route": e.Globals["add_put_route"],
+			"add_delete_route": e.Globals["add_delete_route"],
+			"get": e.Globals["http_get"],
+			"post": e.Globals["http_post"],
+			"put": e.Globals["http_put"],
+			"delete": e.Globals["http_delete"],
 		}
 		e.Globals["microservices"] = e.Globals["c_microservices"]
 		e.Globals["services"] = e.Globals["c_microservices"]
+		e.Globals["rest"] = e.Globals["c_microservices"]
+		e.Globals["api"] = e.Globals["c_microservices"]
 
 	case "c quantum", "c_quantum", "c/quantum", "quantum":
 		e.Globals["c_quantum"] = map[string]Value{"workers": e.Globals["quantum_workers"], "how_many_workers": e.Globals["how_many_workers"], "range": e.Globals["quantum_range"], "make_number_range": e.Globals["make_number_range"], "sleep": e.Globals["quantum_sleep"], "wait_milliseconds": e.Globals["wait_milliseconds"], "count": e.Globals["quantum_workers"], "numbers": e.Globals["quantum_range"], "wait": e.Globals["quantum_sleep"]}
