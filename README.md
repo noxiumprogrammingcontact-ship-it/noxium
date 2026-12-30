@@ -2,6 +2,12 @@
 
 Noxium is a small English-style scripting language (Go interpreter) with C-style standard libraries, a native C build path for a subset, and simple tooling.
 
+## Docs
+
+- Full guide: [`docs/guide.md`](docs/guide.md)
+- Language spec: [`docs/spec-v1.md`](docs/spec-v1.md)
+- Modules: [`docs/modules-v1.md`](docs/modules-v1.md)
+
 ## Run
 
 ```bash
