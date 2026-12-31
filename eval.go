@@ -3464,7 +3464,7 @@ func professionalError(msg string) string {
 	}
 
 	// keep original message, but make it professional/clear
-	return fmt.Sprintf("[Noxium %s] %s\nHint: %s", kind, m, hint)
+	return fmt.Sprintf("%s: %s | Hint: %s", kind, m, hint)
 }
 
 func matchesExceptionType(message, catchType string) bool {
