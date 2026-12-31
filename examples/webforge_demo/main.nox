@@ -1,0 +1,19 @@
+owner main
+
+import c all
+import c json
+import c webforge
+
+f"hello_api" paras(req) {
+    return json_reply({"ok": true, "message": "Hello from NOXIUM NEXUS API"})
+}
+
+f"main" paras() {
+    var app = make_web_app("127.0.0.1", 8080)
+    web_page(app, "/", "website.wf")
+    web_api_get(app, "/api/hello", hello_api)
+    io.print("WEBFORGE running on http://127.0.0.1:8080")
+    start_web_app(app)
+}
+
+main()

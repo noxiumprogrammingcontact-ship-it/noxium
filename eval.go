@@ -66,6 +66,7 @@ func NewEval() *Eval {
 	e.installCBuiltins()
 	e.installNetBuiltins()
 	e.installMicroservicesBuiltins()
+	e.installWebforgeBuiltins()
 	e.installAdvancedModules()
 	e.installAliases()
 	return e
@@ -1591,6 +1592,60 @@ func (e *Eval) installMicroservicesBuiltins() {
 // installAdvancedModules installs the ten Noxium expansion modules. They are
 // intentionally small, dependency-free primitives that compose with Noxium's
 // existing data, file, HTTP, and crypto APIs.
+func (e *Eval) installWebforgeBuiltins() {
+	e.Globals["make_web_app"] = &BuiltinFn{Name: "make_web_app", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("make_web_app expects host and port") }
+		server, err := e.Globals["http_server"].(*BuiltinFn).Fn(ev, []Value{args[0], args[1]})
+		if err != nil { return nil, err }
+		return map[string]Value{"kind":"webforge_app","host":args[0],"port":args[1],"server":server,"pages":[]Value{}}, nil
+	}}
+	e.Globals["web_page"] = &BuiltinFn{Name: "web_page", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 3 { return nil, errors.New("web_page expects app, route, file") }
+		app, ok := args[0].(map[string]Value); if !ok { return nil, errors.New("web_page expects a web app") }
+		server := app["server"]
+		route := sval(args[1])
+		file := sval(args[2])
+		content, err := os.ReadFile(file)
+		if err != nil { return nil, fmt.Errorf("web_page: cannot read %s: %w", file, err) }
+		html := string(content)
+		if strings.HasSuffix(strings.ToLower(file), ".wf") {
+			html = compileWF(string(content))
+		}
+		handler := &BuiltinFn{Name: "web_page_handler", Fn: func(ev *Eval, _ []Value) (Value, error) {
+			return html, nil
+		}}
+		_, err = e.Globals["http_get"].(*BuiltinFn).Fn(ev, []Value{server, route, handler})
+		if err != nil { return nil, err }
+		app["pages"] = append(app["pages"].([]Value), map[string]Value{"route":route, "file":file})
+		return true, nil
+	}}
+	e.Globals["web_api_get"] = &BuiltinFn{Name: "web_api_get", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 3 { return nil, errors.New("web_api_get expects app, path, handler") }
+		app, ok := args[0].(map[string]Value); if !ok { return nil, errors.New("web_api_get expects a web app") }
+		return e.Globals["http_get"].(*BuiltinFn).Fn(ev, []Value{app["server"], args[1], args[2]})
+	}}
+	e.Globals["web_api_post"] = &BuiltinFn{Name: "web_api_post", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 3 { return nil, errors.New("web_api_post expects app, path, handler") }
+		app, ok := args[0].(map[string]Value); if !ok { return nil, errors.New("web_api_post expects a web app") }
+		return e.Globals["http_post"].(*BuiltinFn).Fn(ev, []Value{app["server"], args[1], args[2]})
+	}}
+	e.Globals["web_api_put"] = &BuiltinFn{Name: "web_api_put", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 3 { return nil, errors.New("web_api_put expects app, path, handler") }
+		app, ok := args[0].(map[string]Value); if !ok { return nil, errors.New("web_api_put expects a web app") }
+		return e.Globals["http_put"].(*BuiltinFn).Fn(ev, []Value{app["server"], args[1], args[2]})
+	}}
+	e.Globals["web_api_delete"] = &BuiltinFn{Name: "web_api_delete", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 3 { return nil, errors.New("web_api_delete expects app, path, handler") }
+		app, ok := args[0].(map[string]Value); if !ok { return nil, errors.New("web_api_delete expects a web app") }
+		return e.Globals["http_delete"].(*BuiltinFn).Fn(ev, []Value{app["server"], args[1], args[2]})
+	}}
+	e.Globals["start_web_app"] = &BuiltinFn{Name: "start_web_app", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return nil, errors.New("start_web_app expects app") }
+		app, ok := args[0].(map[string]Value); if !ok { return nil, errors.New("start_web_app expects a web app") }
+		return e.Globals["http_start"].(*BuiltinFn).Fn(ev, []Value{app["server"]})
+	}}
+}
+
 func (e *Eval) installPlainEnglishAliases() {
 	// Plain-English aliases (JSON/REST/Microservices unified)
 	e.Globals["make_api"] = e.Globals["http_server"]
@@ -2672,6 +2727,7 @@ func (e *Eval) loadImport(name string) error {
 		_ = e.loadImport("c process")
 		_ = e.loadImport("c net")
 		_ = e.loadImport("c microservices")
+		_ = e.loadImport("c webforge")
 		_ = e.loadImport("c noxchart")
 		_ = e.loadImport("c quantum")
 		_ = e.loadImport("c sentinel")
@@ -2802,6 +2858,18 @@ func (e *Eval) loadImport(name string) error {
 	case "c genesis", "c_genesis", "c/genesis", "genesis":
 		e.Globals["c_genesis"] = map[string]Value{"make_list": e.Globals["genesis_make_list"], "create_list": e.Globals["create_list"], "timestamp": e.Globals["genesis_timestamp"], "current_time": e.Globals["current_time"], "list": e.Globals["genesis_make_list"], "now": e.Globals["genesis_timestamp"]}
 		e.Globals["genesis"] = e.Globals["c_genesis"]
+	case "c webforge", "c_webforge", "c/webforge", "webforge", "web", "wf":
+		e.Globals["c_webforge"] = map[string]Value{
+			"make_web_app": e.Globals["make_web_app"],
+			"start_web_app": e.Globals["start_web_app"],
+			"web_page": e.Globals["web_page"],
+			"web_api_get": e.Globals["web_api_get"],
+			"web_api_post": e.Globals["web_api_post"],
+			"web_api_put": e.Globals["web_api_put"],
+			"web_api_delete": e.Globals["web_api_delete"],
+		}
+		e.Globals["webforge"] = e.Globals["c_webforge"]
+
 	case "c noxchart", "c_noxchart", "c/noxchart", "noxchart", "chart", "charts", "datachart":
 		e.Globals["c_noxchart"] = map[string]Value{
 			"load_csv": e.Globals["load_csv"], "save_csv": e.Globals["save_csv"],
@@ -4128,4 +4196,336 @@ plt.tight_layout()
 plt.savefig(out, dpi=150)
 print(out)
 `, esc(xj), esc(yj), esc(title), esc(xlabel), esc(ylabel), esc(outPath), esc(kind))
+}
+
+func compileWF(src string) string {
+	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
+	trimq := func(v string) string {
+		v = strings.TrimSpace(v)
+		if len(v) >= 2 && ((v[0] == '"' && v[len(v)-1] == '"') || (v[0] == '\'' && v[len(v)-1] == '\'')) {
+			return v[1 : len(v)-1]
+		}
+		return v
+	}
+	getStr := func(line, prefix string) (string, bool) {
+		if strings.HasPrefix(line, prefix+" ") || strings.HasPrefix(line, prefix+"\t") {
+			return trimq(strings.TrimSpace(line[len(prefix):])), true
+		}
+		if line == prefix {
+			return "", true
+		}
+		return "", false
+	}
+
+	title := "WEBFORGE"
+	var body []string
+	css := []string{"body{margin:0;padding:40px;font-family:system-ui,sans-serif;background:#111827;color:#e5e7eb;} .card{padding:16px;margin:12px 0;border-radius:12px;background:#1f2937;} button{cursor:pointer;border:0;} .wf-section{margin:20px 0;}"}
+	var js []string
+	section := "" // page/design/behavior
+	designTarget := ""
+	designProps := map[string]string{}
+	behaviorTarget := ""
+	behaviorEvent := ""
+	pageStack := []string{} // open nested blocks inside page
+
+	flushDesign := func() {
+		if designTarget == "" {
+			return
+		}
+		sel := "body"
+		target := strings.TrimSpace(designTarget)
+		if target == "heading" {
+			sel = "h1,h2,h3"
+		} else if target == "paragraph" {
+			sel = "p"
+		} else if target == "card" {
+			sel = ".card"
+		} else if strings.HasPrefix(target, "button ") {
+			name := strings.TrimSpace(strings.TrimPrefix(target, "button "))
+			if name == "" || name == "button" {
+				sel = "button"
+			} else {
+				sel = "[data-wf='" + htmlEscapeWF(name) + "']"
+			}
+		} else if target == "page" || target == "website" {
+			sel = "body"
+		}
+		rules := []string{}
+		for k, v := range designProps {
+			switch k {
+			case "background":
+				rules = append(rules, "background:"+v)
+			case "text color", "color":
+				rules = append(rules, "color:"+v)
+			case "font":
+				rules = append(rules, "font-family:"+v)
+			case "size":
+				rules = append(rules, "font-size:"+v+"px")
+			case "align":
+				rules = append(rules, "text-align:"+v)
+			case "padding":
+				rules = append(rules, "padding:"+v+"px")
+			case "margin":
+				rules = append(rules, "margin:"+v+"px")
+			case "round corners":
+				rules = append(rules, "border-radius:"+v+"px")
+			case "glow":
+				rules = append(rules, "box-shadow:0 0 20px "+v)
+			case "width":
+				rules = append(rules, "width:"+v)
+			case "height":
+				rules = append(rules, "height:"+v)
+			}
+		}
+		if len(rules) > 0 {
+			css = append(css, sel+"{"+strings.Join(rules, ";")+";}")
+		}
+		designTarget = ""
+		designProps = map[string]string{}
+	}
+
+	for _, raw := range lines {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "//") || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if strings.HasPrefix(line, "website ") && strings.HasSuffix(line, "{") {
+			continue
+		}
+		if line == "page {" {
+			section = "page"
+			pageStack = nil
+			continue
+		}
+		if line == "design {" {
+			section = "design"
+			designTarget = ""
+			designProps = map[string]string{}
+			continue
+		}
+		if line == "behavior {" {
+			section = "behavior"
+			behaviorTarget = ""
+			behaviorEvent = ""
+			continue
+		}
+
+		if line == "}" {
+			switch section {
+			case "design":
+				if designTarget != "" {
+					flushDesign()
+				} else {
+					section = ""
+				}
+			case "behavior":
+				if behaviorTarget != "" {
+					behaviorTarget = ""
+					behaviorEvent = ""
+				} else {
+					section = ""
+				}
+			case "page":
+				if len(pageStack) > 0 {
+					last := pageStack[len(pageStack)-1]
+					pageStack = pageStack[:len(pageStack)-1]
+					if last == "section" {
+						body = append(body, "</section>")
+					} else {
+						body = append(body, "</div>")
+					}
+				} else {
+					section = ""
+				}
+			default:
+				// closing website or unknown block
+			}
+			continue
+		}
+
+		switch section {
+		case "page":
+			if v, ok := getStr(line, "title"); ok {
+				title = v
+				continue
+			}
+			if v, ok := getStr(line, "heading"); ok {
+				body = append(body, "<h1>"+htmlEscapeWF(v)+"</h1>")
+				continue
+			}
+			if v, ok := getStr(line, "paragraph"); ok {
+				body = append(body, "<p>"+htmlEscapeWF(v)+"</p>")
+				continue
+			}
+			if strings.HasPrefix(line, "button ") {
+				rest := strings.TrimSpace(strings.TrimPrefix(line, "button "))
+				name := ""
+				label := rest
+				if idx := strings.Index(rest, " as "); idx >= 0 {
+					label = strings.TrimSpace(rest[:idx])
+					name = strings.TrimSpace(rest[idx+4:])
+				}
+				label = trimq(label)
+				body = append(body, fmt.Sprintf("<button data-wf=\"%s\">%s</button>", htmlEscapeWF(name), htmlEscapeWF(label)))
+				continue
+			}
+			if strings.HasPrefix(line, "image ") {
+				rest := strings.TrimSpace(strings.TrimPrefix(line, "image "))
+				name := ""
+				srcPath := rest
+				if idx := strings.Index(rest, " as "); idx >= 0 {
+					srcPath = strings.TrimSpace(rest[:idx])
+					name = strings.TrimSpace(rest[idx+4:])
+				}
+				srcPath = trimq(srcPath)
+				body = append(body, fmt.Sprintf("<img data-wf=\"%s\" src=\"%s\" alt=\"%s\" style=\"max-width:100%%;border-radius:12px;\"/>", htmlEscapeWF(name), htmlEscapeWF(srcPath), htmlEscapeWF(name)))
+				continue
+			}
+			if strings.HasPrefix(line, "section ") && strings.HasSuffix(line, "{") {
+				name := trimq(strings.TrimSuffix(strings.TrimSpace(strings.TrimPrefix(line, "section ")), "{"))
+				body = append(body, "<section class=\"wf-section\"><h2>"+htmlEscapeWF(name)+"</h2>")
+				pageStack = append(pageStack, "section")
+				continue
+			}
+			if strings.HasPrefix(line, "card ") && strings.HasSuffix(line, "{") {
+				name := trimq(strings.TrimSuffix(strings.TrimSpace(strings.TrimPrefix(line, "card ")), "{"))
+				body = append(body, "<div class=\"card\"><h3>"+htmlEscapeWF(name)+"</h3>")
+				pageStack = append(pageStack, "card")
+				continue
+			}
+			if line == "footer {" {
+				body = append(body, "<footer class=\"wf-footer\">")
+				pageStack = append(pageStack, "footer")
+				continue
+			}
+			if line == "navigation {" || line == "nav {" {
+				body = append(body, "<nav class=\"wf-nav\">")
+				pageStack = append(pageStack, "nav")
+				continue
+			}
+
+		case "design":
+			if strings.HasSuffix(line, "{") {
+				flushDesign()
+				designTarget = strings.TrimSpace(strings.TrimSuffix(line, "{"))
+				designProps = map[string]string{}
+				continue
+			}
+			// top-level design directives
+			if designTarget == "" {
+				if strings.HasPrefix(line, "background ") {
+					css = append(css, "body{background:"+trimq(strings.TrimPrefix(line, "background "))+";}")
+					continue
+				}
+				if strings.HasPrefix(line, "text color ") {
+					css = append(css, "body{color:"+trimq(strings.TrimPrefix(line, "text color "))+";}")
+					continue
+				}
+				if strings.HasPrefix(line, "font ") {
+					css = append(css, "body{font-family:"+trimq(strings.TrimPrefix(line, "font "))+";}")
+					continue
+				}
+				if strings.HasPrefix(line, "size ") {
+					css = append(css, "body{font-size:"+strings.TrimSpace(strings.TrimPrefix(line, "size "))+"px;}")
+					continue
+				}
+			}
+			// inside a target block
+			if strings.HasPrefix(line, "background ") {
+				designProps["background"] = trimq(strings.TrimPrefix(line, "background "))
+				continue
+			}
+			if strings.HasPrefix(line, "text color ") {
+				designProps["text color"] = trimq(strings.TrimPrefix(line, "text color "))
+				continue
+			}
+			if strings.HasPrefix(line, "color ") {
+				designProps["color"] = trimq(strings.TrimPrefix(line, "color "))
+				continue
+			}
+			if strings.HasPrefix(line, "font ") {
+				designProps["font"] = trimq(strings.TrimPrefix(line, "font "))
+				continue
+			}
+			if strings.HasPrefix(line, "size ") {
+				designProps["size"] = strings.TrimSpace(strings.TrimPrefix(line, "size "))
+				continue
+			}
+			if strings.HasPrefix(line, "align ") {
+				designProps["align"] = strings.TrimSpace(strings.TrimPrefix(line, "align "))
+				continue
+			}
+			if strings.HasPrefix(line, "padding ") {
+				designProps["padding"] = strings.TrimSpace(strings.TrimPrefix(line, "padding "))
+				continue
+			}
+			if strings.HasPrefix(line, "margin ") {
+				designProps["margin"] = strings.TrimSpace(strings.TrimPrefix(line, "margin "))
+				continue
+			}
+			if strings.HasPrefix(line, "round corners ") {
+				designProps["round corners"] = strings.TrimSpace(strings.TrimPrefix(line, "round corners "))
+				continue
+			}
+			if strings.HasPrefix(line, "glow ") {
+				designProps["glow"] = trimq(strings.TrimPrefix(line, "glow "))
+				continue
+			}
+			if strings.HasPrefix(line, "width ") {
+				designProps["width"] = strings.TrimSpace(strings.TrimPrefix(line, "width "))
+				continue
+			}
+			if strings.HasPrefix(line, "height ") {
+				designProps["height"] = strings.TrimSpace(strings.TrimPrefix(line, "height "))
+				continue
+			}
+
+		case "behavior":
+			if strings.HasPrefix(line, "when ") && strings.HasSuffix(line, "{") {
+				rest := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(line, "when "), "{"))
+				rest = strings.TrimSpace(rest)
+				if strings.HasSuffix(rest, " is clicked") {
+					behaviorTarget = strings.TrimSpace(strings.TrimSuffix(rest, " is clicked"))
+					behaviorEvent = "click"
+				} else if strings.HasSuffix(rest, " is hovered") {
+					behaviorTarget = strings.TrimSpace(strings.TrimSuffix(rest, " is hovered"))
+					behaviorEvent = "mouseenter"
+				} else {
+					behaviorTarget = ""
+					behaviorEvent = ""
+				}
+				continue
+			}
+			if strings.HasPrefix(line, "show message ") && behaviorTarget != "" {
+				msg := trimq(strings.TrimPrefix(line, "show message "))
+				js = append(js, fmt.Sprintf("document.querySelectorAll(\"[data-wf='%s']\").forEach(el=>el.addEventListener('%s',()=>alert(%q)));", htmlEscapeWF(behaviorTarget), behaviorEvent, msg))
+				continue
+			}
+			if strings.HasPrefix(line, "open page ") && behaviorTarget != "" {
+				pg := trimq(strings.TrimPrefix(line, "open page "))
+				js = append(js, fmt.Sprintf("document.querySelectorAll(\"[data-wf='%s']\").forEach(el=>el.addEventListener('%s',()=>{ window.location.href=%q; }));", htmlEscapeWF(behaviorTarget), behaviorEvent, pg))
+				continue
+			}
+			if strings.HasPrefix(line, "call ") && behaviorTarget != "" {
+				// v0.1: no function engine yet; ignore safely
+				continue
+			}
+		}
+	}
+	flushDesign()
+	// close any unclosed page blocks
+	for i := len(pageStack) - 1; i >= 0; i-- {
+		if pageStack[i] == "section" {
+			body = append(body, "</section>")
+		} else {
+			body = append(body, "</div>")
+		}
+	}
+
+	return "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + htmlEscapeWF(title) + "</title><style>" + strings.Join(css, "\n") + "</style></head><body>" + strings.Join(body, "\n") + "<script>" + strings.Join(js, "\n") + "</script></body></html>"
+}
+
+func htmlEscapeWF(s string) string {
+	r := strings.NewReplacer("&","&amp;","<","&lt;",">","&gt;","\"","&quot;","'","&#39;")
+	return r.Replace(s)
 }

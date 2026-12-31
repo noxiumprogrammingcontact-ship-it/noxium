@@ -215,6 +215,7 @@ Common module names:
 - `net`, `microservices` (also includes REST API aliases), `rest`/`api` aliases
 - `time`, `memory`, `characters`, `convert`, `types`
 - `noxchart` (data + charts)
+- `webforge` (websites `.wf` + Noxium backend APIs)
 - `quantum`, `sentinel`, `forge`, `nexus`, `pulse`, `vault`, `cosmos`, `vision`, `neural`, `genesis`
 
 ---
@@ -522,6 +523,72 @@ f"main" paras() {
 main()
 ```
 
+
+## WebForge (`webforge`) — `.wf` websites + Noxium backend
+
+`webforge` serves a `.wf` webpage and Noxium API routes from one app (backend uses Noxium microservices/HTTP).
+
+```nox
+owner main
+
+import c all
+import c json
+import c webforge
+
+f"hello_api" paras(req) {
+    return json_reply({"ok": true, "message": "Hello from NOXIUM NEXUS API"})
+}
+
+f"main" paras() {
+    var app = make_web_app("127.0.0.1", 8080)
+    web_page(app, "/", "website.wf")        // .wf or .html
+    web_api_get(app, "/api/hello", hello_api)
+    io.print("WEBFORGE running on http://127.0.0.1:8080")
+    start_web_app(app)
+}
+
+main()
+```
+
+### `.wf` (v0.1) example
+
+```wf
+website "NOXIUM NEXUS" {
+  page {
+    title "NOXIUM NEXUS"
+    heading "WELCOME TO THE NEXUS"
+    paragraph "The future of developer communication."
+    button "Enter Nexus" as enter_button
+
+    section "Features" {
+      card "Messaging" { paragraph "Communicate with developers." }
+      card "File Sharing" { paragraph "Share your .nox projects." }
+    }
+  }
+
+  design {
+    background "#1a1b26"
+    text color "#c0caf5"
+    font "JetBrains Mono"
+
+    heading { color "#bb9af7"; size 32; align center; }
+    button enter_button { background "#7aa2f7"; color "#ffffff"; round corners 10; padding 14; glow "#7aa2f7"; }
+  }
+
+  behavior {
+    when enter_button is clicked { show message "Welcome to NOXIUM NEXUS!"; }
+  }
+}
+```
+
+### Functions
+
+- `make_web_app(host, port)` create web app
+- `web_page(app, route, file)` serve `.wf`/`.html` page
+- `web_api_get/post/put/delete(app, path, handler)` API routes
+- `start_web_app(app)` start backend server
+
+v0.1 compiles `.wf` page/design/behavior into HTML/CSS/JS served by Noxium.
 ## `noxchart` (data + charts)
 
 `noxchart` handles data tables (CSV) and chart creation.

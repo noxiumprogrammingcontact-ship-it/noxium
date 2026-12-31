@@ -1,0 +1,25 @@
+website "NOXIUM NEXUS" {
+  page {
+    title "NOXIUM NEXUS"
+    heading "WELCOME TO THE NEXUS"
+    paragraph "The future of developer communication."
+    button "Enter Nexus" as enter_button
+
+    section "Features" {
+      card "Messaging" { paragraph "Communicate with developers." }
+      card "File Sharing" { paragraph "Share your .nox projects." }
+    }
+  }
+
+  design {
+    background "#1a1b26"
+    text color "#c0caf5"
+    font "JetBrains Mono"
+    heading { color "#bb9af7"; size 32; align center; }
+    button enter_button { background "#7aa2f7"; color "#ffffff"; round corners 10; padding 14; glow "#7aa2f7"; }
+  }
+
+  behavior {
+    when enter_button is clicked { show message "Welcome to NOXIUM NEXUS!"; }
+  }
+}
