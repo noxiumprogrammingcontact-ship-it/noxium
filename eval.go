@@ -67,6 +67,7 @@ func NewEval() *Eval {
 	e.installNetBuiltins()
 	e.installMicroservicesBuiltins()
 	e.installWebforgeBuiltins()
+	e.installDomainBuiltins()
 	e.installAdvancedModules()
 	e.installAliases()
 	return e
@@ -1592,6 +1593,125 @@ func (e *Eval) installMicroservicesBuiltins() {
 // installAdvancedModules installs the ten Noxium expansion modules. They are
 // intentionally small, dependency-free primitives that compose with Noxium's
 // existing data, file, HTTP, and crypto APIs.
+func domainTargetMap(v Value) (map[string]Value, error) {
+	m, ok := v.(map[string]Value)
+	if !ok { return nil, errors.New("expected web app/server map") }
+	return m, nil
+}
+
+func domainPort(m map[string]Value) int {
+	if p, ok := m["port"]; ok { return int(toFloat(p)) }
+	if srv, ok := m["server"].(map[string]Value); ok {
+		if p, ok2 := srv["port"]; ok2 { return int(toFloat(p)) }
+	}
+	return 80
+}
+
+func domainHost(m map[string]Value) string {
+	if d, ok := m["domain"]; ok && sval(d) != "" { return sval(d) }
+	if h, ok := m["host"]; ok && sval(h) != "" { return sval(h) }
+	if srv, ok := m["server"].(map[string]Value); ok {
+		if h, ok2 := srv["host"]; ok2 && sval(h) != "" { return sval(h) }
+	}
+	return "127.0.0.1"
+}
+
+func ensureHostsEntry(domain, ip string) (bool, string) {
+	if domain == "" { return false, "domain is empty" }
+	if ip == "" { ip = "127.0.0.1" }
+	// basic validation
+	for _, r := range domain {
+		if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '.') {
+			return false, "invalid domain name"
+		}
+	}
+	const hostsPath = "/etc/hosts"
+	b, err := os.ReadFile(hostsPath)
+	if err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) < 2 { continue }
+			for _, f := range fields[1:] {
+				if strings.EqualFold(f, domain) { return true, "already mapped" }
+			}
+		}
+	}
+	entry := fmt.Sprintf("\n%s %s\n", ip, domain)
+	// try direct write
+	f, err := os.OpenFile(hostsPath, os.O_APPEND|os.O_WRONLY, 0644)
+	if err == nil {
+		defer f.Close()
+		if _, werr := f.WriteString(entry); werr == nil { return true, "added to /etc/hosts" }
+	}
+	// try sudo -n
+	cmd := exec.Command("sudo", "-n", "tee", "-a", hostsPath)
+	cmd.Stdin = strings.NewReader(entry)
+	out, err := cmd.CombinedOutput()
+	if err == nil { return true, "added to /etc/hosts (sudo)" }
+	_ = out
+	return false, "could not auto-write /etc/hosts; add manually: " + ip + " " + domain
+}
+
+func (e *Eval) installDomainBuiltins() {
+	e.Globals["use_domain"] = &BuiltinFn{Name: "use_domain", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("use_domain expects app/server and domain") }
+		m, err := domainTargetMap(args[0])
+		if err != nil { return nil, err }
+		name := strings.TrimSpace(sval(args[1]))
+		if name == "" { return nil, errors.New("use_domain: domain cannot be empty") }
+		m["domain"] = name
+		ip := "127.0.0.1"
+		if h := domainHost(m); h != "" && h != "0.0.0.0" { ip = h }
+		ok, msg := ensureHostsEntry(name, ip)
+		port := domainPort(m)
+		link := fmt.Sprintf("http://%s", name)
+		if port != 80 && port != 0 { link = fmt.Sprintf("http://%s:%d", name, port) }
+		m["url"] = link
+		return map[string]Value{"ok": ok, "domain": name, "url": link, "hosts": msg, "ip": ip, "port": float64(port)}, nil
+	}}
+
+	e.Globals["web_link"] = &BuiltinFn{Name: "web_link", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return nil, errors.New("web_link expects app/server") }
+		m, err := domainTargetMap(args[0])
+		if err != nil { return nil, err }
+		if u, ok := m["url"]; ok && sval(u) != "" { return sval(u), nil }
+		host := domainHost(m); port := domainPort(m)
+		if port == 80 || port == 0 { return "http://" + host, nil }
+		return fmt.Sprintf("http://%s:%d", host, port), nil
+	}}
+
+	e.Globals["domain_info"] = &BuiltinFn{Name: "domain_info", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return nil, errors.New("domain_info expects app/server") }
+		m, err := domainTargetMap(args[0])
+		if err != nil { return nil, err }
+		return map[string]Value{"domain": m["domain"], "host": domainHost(m), "port": float64(domainPort(m)), "url": m["url"]}, nil
+	}}
+
+	e.Globals["add_domain_host"] = &BuiltinFn{Name: "add_domain_host", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 1 { return nil, errors.New("add_domain_host expects domain [ip]") }
+		name := sval(args[0]); ip := "127.0.0.1"
+		if len(args) > 1 { ip = sval(args[1]) }
+		ok, msg := ensureHostsEntry(name, ip)
+		return map[string]Value{"ok": ok, "domain": name, "ip": ip, "message": msg}, nil
+	}}
+
+	e.Globals["make_public_domain_config"] = &BuiltinFn{Name: "make_public_domain_config", Fn: func(ev *Eval, args []Value) (Value, error) {
+		if len(args) < 2 { return nil, errors.New("make_public_domain_config expects domain and port [out_path]") }
+		name := sval(args[0]); port := int(toFloat(args[1]))
+		out := "Caddyfile"
+		if len(args) > 2 && sval(args[2]) != "" { out = sval(args[2]) }
+		caddy := fmt.Sprintf("%s {\n\treverse_proxy 127.0.0.1:%d\n}\n", name, port)
+		if err := os.WriteFile(out, []byte(caddy), 0644); err != nil { return nil, err }
+		nginx := fmt.Sprintf("server {\n    listen 80;\n    server_name %s;\n    location / {\n        proxy_pass http://127.0.0.1:%d;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n    }\n}\n", name, port)
+		nginxPath := strings.TrimSuffix(out, filepath.Ext(out)) + ".nginx.conf"
+		_ = os.WriteFile(nginxPath, []byte(nginx), 0644)
+		dns := fmt.Sprintf("Public domain setup for %s:\n1. Point DNS A record: %s -> YOUR_SERVER_PUBLIC_IP\n2. Open ports 80/443 on your server/firewall\n3. Run Caddy (auto HTTPS): caddy run --config %s\n   OR use nginx config: %s\n4. Start your Noxium app on port %d\n", name, name, out, nginxPath, port)
+		dnsPath := strings.TrimSuffix(out, filepath.Ext(out)) + ".dns.txt"
+		_ = os.WriteFile(dnsPath, []byte(dns), 0644)
+		return map[string]Value{"ok": true, "domain": name, "port": float64(port), "caddy_file": out, "nginx_file": nginxPath, "dns_file": dnsPath, "caddy": caddy}, nil
+	}}
+}
+
 func (e *Eval) installWebforgeBuiltins() {
 	e.Globals["make_web_app"] = &BuiltinFn{Name: "make_web_app", Fn: func(ev *Eval, args []Value) (Value, error) {
 		if len(args) < 2 { return nil, errors.New("make_web_app expects host and port") }
@@ -2728,6 +2848,7 @@ func (e *Eval) loadImport(name string) error {
 		_ = e.loadImport("c net")
 		_ = e.loadImport("c microservices")
 		_ = e.loadImport("c webforge")
+		_ = e.loadImport("c domain")
 		_ = e.loadImport("c noxchart")
 		_ = e.loadImport("c quantum")
 		_ = e.loadImport("c sentinel")
@@ -2858,6 +2979,16 @@ func (e *Eval) loadImport(name string) error {
 	case "c genesis", "c_genesis", "c/genesis", "genesis":
 		e.Globals["c_genesis"] = map[string]Value{"make_list": e.Globals["genesis_make_list"], "create_list": e.Globals["create_list"], "timestamp": e.Globals["genesis_timestamp"], "current_time": e.Globals["current_time"], "list": e.Globals["genesis_make_list"], "now": e.Globals["genesis_timestamp"]}
 		e.Globals["genesis"] = e.Globals["c_genesis"]
+	case "c domain", "c_domain", "c/domain", "domain":
+		e.Globals["c_domain"] = map[string]Value{
+			"use_domain": e.Globals["use_domain"],
+			"web_link": e.Globals["web_link"],
+			"domain_info": e.Globals["domain_info"],
+			"add_domain_host": e.Globals["add_domain_host"],
+			"make_public_domain_config": e.Globals["make_public_domain_config"],
+		}
+		e.Globals["domain"] = e.Globals["c_domain"]
+
 	case "c webforge", "c_webforge", "c/webforge", "webforge", "web", "wf":
 		e.Globals["c_webforge"] = map[string]Value{
 			"make_web_app": e.Globals["make_web_app"],

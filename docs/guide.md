@@ -524,6 +524,48 @@ main()
 ```
 
 
+
+## Domain (`domain`) — custom/local/public website names
+
+Use `domain` with WebForge/microservices to use a real website name instead of `127.0.0.1:8080`.
+
+```nox
+owner main
+import c all
+import c json
+import c webforge
+import c domain
+
+f"hello_api" paras(req) { return json_reply({"ok": true, "message": "Hello"}) }
+
+f"main" paras() {
+    var app = make_web_app("127.0.0.1", 8080)
+    web_page(app, "/", "website.wf")
+    web_api_get(app, "/api/hello", hello_api)
+
+    // 1) local custom domain (adds /etc/hosts mapping when permitted)
+    var d = use_domain(app, "noxium-nexus.local")
+    io.print("Website: {web_link(app)}")
+    io.print(d.hosts)
+
+    // 2) public domain config (Caddy + nginx + DNS instructions)
+    var pub = make_public_domain_config("example.com", 8080, "Caddyfile")
+    io.print(pub.dns_file)
+
+    start_web_app(app)
+}
+main()
+```
+
+Functions:
+- `use_domain(app, name)` — set domain, attempt local hosts mapping, return status
+- `web_link(app)` — full URL (`http://name:port`)
+- `domain_info(app)` — domain info
+- `add_domain_host(domain, ip?)` — add hosts mapping manually
+- `make_public_domain_config(domain, port, out_path?)` — writes Caddyfile, nginx config, DNS instructions
+
+Local domain: opens as `http://noxium-nexus.local:8080` after hosts mapping.  
+Public domain: point DNS to your server, run Caddy/nginx with generated config, run Noxium app on the configured port.
 ## WebForge (`webforge`) — `.wf` websites + Noxium backend
 
 `webforge` serves a `.wf` webpage and Noxium API routes from one app (backend uses Noxium microservices/HTTP).
