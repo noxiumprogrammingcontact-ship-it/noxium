@@ -186,9 +186,11 @@ attempt {
     var data = json.decode("{bad json}")
     io.print(data)
 } handle err {
-    io.print("error: {err}")
+    io.print(err)
 }
 ```
+
+`err` is a professional Noxium error message (error type + message + hint), so you can print it directly with `{err}`.
 
 ## Modules / Imports
 

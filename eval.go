@@ -3378,17 +3378,18 @@ func (e *Eval) execBlock(stmts []Stmt, env map[string]Value) (Value, bool, error
 				if strings.HasPrefix(err.Error(), "__break__") || strings.HasPrefix(err.Error(), "__continue__") {
 					return nil, false, err
 				}
-				msg := err.Error()
-				if s.CatchType != "" && !matchesExceptionType(msg, s.CatchType) {
+				raw := err.Error()
+				if s.CatchType != "" && !matchesExceptionType(raw, s.CatchType) {
 					return nil, false, err
 				}
+				msg := raw
 				if strings.HasPrefix(msg, "__throw__:") {
 					msg = strings.TrimPrefix(msg, "__throw__:")
 				}
 				if idx := strings.Index(msg, "\nstack:"); idx >= 0 {
 					msg = msg[:idx]
 				}
-				env[s.Name] = msg
+				env[s.Name] = professionalError(msg)
 				hv, hret, herr := e.execBlock(s.Handler, env)
 				if herr != nil || hret {
 					return hv, hret, herr
@@ -3406,6 +3407,64 @@ func (e *Eval) execBlock(stmts []Stmt, env map[string]Value) (Value, bool, error
 		}
 	}
 	return nil, false, nil
+}
+
+func professionalError(msg string) string {
+	m := strings.TrimSpace(msg)
+	lower := strings.ToLower(m)
+	kind := "RuntimeError"
+	hint := "Check the failing line and the values used there."
+
+	switch {
+	case strings.HasPrefix(lower, "type_error:"):
+		kind = "TypeError"
+		hint = "Use the correct value type or convert it (for example change_to/to_number/to_text)."
+	case strings.Contains(lower, "undefined name"):
+		kind = "NameError"
+		hint = "Declare the variable first (var name = ...) or check spelling."
+	case strings.Contains(lower, "not callable"):
+		kind = "CallError"
+		hint = "Call a function value. Check the function name and module import."
+	case strings.Contains(lower, "index out of range") || strings.Contains(lower, "out of range"):
+		kind = "IndexError"
+		hint = "Check list length before accessing an index."
+	case strings.Contains(lower, "expects") && strings.Contains(lower, "argument"):
+		kind = "ArgumentError"
+		hint = "Check the function signature and pass the correct number/order of arguments."
+	case strings.Contains(lower, "expects"):
+		kind = "ArgumentError"
+		hint = "Check the function arguments (count and types)."
+	case strings.Contains(lower, "division by zero"):
+		kind = "MathError"
+		hint = "Make sure the divisor is not zero before dividing."
+	case strings.Contains(lower, "no such file") || strings.Contains(lower, "cannot find") || strings.Contains(lower, "does not exist"):
+		kind = "FileError"
+		hint = "Check the file path and make sure the file exists."
+	case strings.Contains(lower, "permission denied"):
+		kind = "PermissionError"
+		hint = "Check file/folder permissions or run with the required access."
+	case strings.Contains(lower, "json") || strings.Contains(lower, "unmarshal") || strings.Contains(lower, "marshal"):
+		kind = "JSONError"
+		hint = "Check JSON format/quotes/commas, or verify the value can be encoded."
+	case strings.Contains(lower, "bind:") || strings.Contains(lower, "address already in use"):
+		kind = "NetworkError"
+		hint = "The port is already in use. Stop the other process or use a different port."
+	case strings.Contains(lower, "connection refused") || strings.Contains(lower, "timeout") || strings.Contains(lower, "network") || strings.Contains(lower, "http"):
+		kind = "NetworkError"
+		hint = "Check host/port/URL and make sure the service is running."
+	case strings.Contains(lower, "disabled by nox_safe") || strings.Contains(lower, "allow_run") || strings.Contains(lower, "allow_fs") || strings.Contains(lower, "allow_net"):
+		kind = "SecurityError"
+		hint = "This action is blocked by sandbox settings. Use the right --allow-* flag or env setting if intended."
+	case strings.Contains(lower, "cannot assign") || strings.Contains(lower, "immutable"):
+		kind = "AssignmentError"
+		hint = "Use a mutable variable (`var`) or assign to a valid field/index."
+	case strings.Contains(lower, "import") || strings.Contains(lower, "module"):
+		kind = "ImportError"
+		hint = "Check the module name/path and that it is available."
+	}
+
+	// keep original message, but make it professional/clear
+	return fmt.Sprintf("[Noxium %s] %s\nHint: %s", kind, m, hint)
 }
 
 func matchesExceptionType(message, catchType string) bool {
