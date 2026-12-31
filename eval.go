@@ -3443,7 +3443,7 @@ func professionalError(msg string) string {
 	case strings.Contains(lower, "permission denied"):
 		kind = "PermissionError"
 		hint = "Check file/folder permissions or run with the required access."
-	case strings.Contains(lower, "json") || strings.Contains(lower, "unmarshal") || strings.Contains(lower, "marshal"):
+	case strings.Contains(lower, "json") || strings.Contains(lower, "unmarshal") || strings.Contains(lower, "marshal") || strings.Contains(lower, "invalid character") || strings.Contains(lower, "unexpected end of json"):
 		kind = "JSONError"
 		hint = "Check JSON format/quotes/commas, or verify the value can be encoded."
 	case strings.Contains(lower, "bind:") || strings.Contains(lower, "address already in use"):
