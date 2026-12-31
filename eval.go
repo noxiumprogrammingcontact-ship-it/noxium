@@ -1378,14 +1378,39 @@ func (e *Eval) installNetBuiltins() {
 						return
 					}
 					if resultMap, ok := result.(map[string]Value); ok {
+						// support {status, headers, body, html} response maps
+						if _, hasBody := resultMap["body"]; hasBody {
+							status := 200
+							if sv, ok := resultMap["status"]; ok { status = int(toFloat(sv)) }
+							if hv, ok := resultMap["headers"].(map[string]Value); ok {
+								for k, v := range hv { w.Header().Set(k, sval(v)) }
+							}
+							if w.Header().Get("Content-Type") == "" {
+								w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+							}
+							w.WriteHeader(status)
+							_, _ = io.WriteString(w, sval(resultMap["body"]))
+							return
+						}
+						if hv, ok := resultMap["html"]; ok {
+							w.Header().Set("Content-Type", "text/html; charset=utf-8")
+							_, _ = io.WriteString(w, sval(hv))
+							return
+						}
 						w.Header().Set("Content-Type", "application/json; charset=utf-8")
 						encoded, encodeErr := json.Marshal(toJSON(resultMap))
 						if encodeErr != nil { http.Error(w, encodeErr.Error(), http.StatusInternalServerError); return }
 						_, _ = w.Write(encoded)
 						return
 					}
-					w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-					_, _ = io.WriteString(w, sval(result))
+					outBody := sval(result)
+					ct := "text/plain; charset=utf-8"
+					trimmed := strings.TrimSpace(strings.ToLower(outBody))
+					if strings.HasPrefix(trimmed, "<!doctype html") || strings.HasPrefix(trimmed, "<html") {
+						ct = "text/html; charset=utf-8"
+					}
+					w.Header().Set("Content-Type", ct)
+					_, _ = io.WriteString(w, outBody)
 				})
 			}
 			return true, nil
@@ -4350,7 +4375,17 @@ func compileWF(src string) string {
 
 	title := "WEBFORGE"
 	var body []string
-	css := []string{"body{margin:0;padding:40px;font-family:system-ui,sans-serif;background:#111827;color:#e5e7eb;} .card{padding:16px;margin:12px 0;border-radius:12px;background:#1f2937;} button{cursor:pointer;border:0;} .wf-section{margin:20px 0;}"}
+	css := []string{
+		"body{margin:0;padding:40px;font-family:Inter,system-ui,sans-serif;background:radial-gradient(circle at top,#1e1b4b 0%,#020617 45%,#000 100%);color:#e5e7eb;min-height:100vh;}",
+		".card{padding:20px;margin:14px 0;border-radius:16px;background:rgba(30,41,59,.75);border:1px solid rgba(148,163,184,.18);box-shadow:0 10px 30px rgba(0,0,0,.25);backdrop-filter:blur(8px);}",
+		"button,.wf-link{cursor:pointer;border:0;padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease;text-decoration:none;display:inline-block;margin:6px 8px 6px 0;}",
+		"button:hover,.wf-link:hover{transform:translateY(-2px);opacity:.96;}",
+		".wf-section{margin:28px 0;}",
+		"h1{font-size:48px;letter-spacing:.04em;margin:0 0 10px;background:linear-gradient(90deg,#a78bfa,#60a5fa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;}",
+		"p{line-height:1.7;}",
+		".hero{max-width:1100px;margin:0 auto;}",
+		"img{max-width:100%;border-radius:16px;border:1px solid rgba(148,163,184,.2);box-shadow:0 10px 30px rgba(0,0,0,.35);}",
+	}
 	var js []string
 	section := "" // page/design/behavior
 	designTarget := ""
@@ -4509,7 +4544,15 @@ func compileWF(src string) string {
 					name = strings.TrimSpace(rest[idx+4:])
 				}
 				srcPath = trimq(srcPath)
-				body = append(body, fmt.Sprintf("<img data-wf=\"%s\" src=\"%s\" alt=\"%s\" style=\"max-width:100%%;border-radius:12px;\"/>", htmlEscapeWF(name), htmlEscapeWF(srcPath), htmlEscapeWF(name)))
+				body = append(body, fmt.Sprintf("<img data-wf=\"%s\" src=\"%s\" alt=\"%s\"/>", htmlEscapeWF(name), htmlEscapeWF(srcPath), htmlEscapeWF(name)))
+				continue
+			}
+			if strings.HasPrefix(line, "link ") {
+				rest := strings.TrimSpace(strings.TrimPrefix(line, "link "))
+				name := ""; href := "#"; label := rest
+				if idx := strings.Index(rest, " as "); idx >= 0 { name = strings.TrimSpace(rest[idx+4:]); rest = strings.TrimSpace(rest[:idx]) }
+				if idx := strings.Index(rest, " to "); idx >= 0 { label = trimq(strings.TrimSpace(rest[:idx])); href = trimq(strings.TrimSpace(rest[idx+4:])) } else { label = trimq(rest) }
+				body = append(body, fmt.Sprintf("<a class=\"wf-link\" data-wf=\"%s\" href=\"%s\" style=\"background:#2563eb;color:white;\">%s</a>", htmlEscapeWF(name), htmlEscapeWF(href), htmlEscapeWF(label)))
 				continue
 			}
 			if strings.HasPrefix(line, "section ") && strings.HasSuffix(line, "{") {
