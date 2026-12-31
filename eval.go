@@ -1654,27 +1654,36 @@ func ensureHostsEntry(domain, ip string) (bool, string) {
 	b, err := os.ReadFile(hostsPath)
 	if err == nil {
 		for _, line := range strings.Split(string(b), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" || strings.HasPrefix(line, "#") { continue }
 			fields := strings.Fields(line)
 			if len(fields) < 2 { continue }
 			for _, f := range fields[1:] {
-				if strings.EqualFold(f, domain) { return true, "already mapped" }
+				if strings.EqualFold(f, domain) { return true, "already mapped in /etc/hosts" }
 			}
 		}
 	}
-	entry := fmt.Sprintf("\n%s %s\n", ip, domain)
+	entry := fmt.Sprintf("%s %s\n", ip, domain)
 	// try direct write
 	f, err := os.OpenFile(hostsPath, os.O_APPEND|os.O_WRONLY, 0644)
 	if err == nil {
 		defer f.Close()
 		if _, werr := f.WriteString(entry); werr == nil { return true, "added to /etc/hosts" }
 	}
-	// try sudo -n
+	// try sudo -n tee
 	cmd := exec.Command("sudo", "-n", "tee", "-a", hostsPath)
 	cmd.Stdin = strings.NewReader(entry)
-	out, err := cmd.CombinedOutput()
-	if err == nil { return true, "added to /etc/hosts (sudo)" }
-	_ = out
-	return false, "could not auto-write /etc/hosts; add manually: " + ip + " " + domain
+	if out, err := cmd.CombinedOutput(); err == nil {
+		_ = out
+		return true, "added to /etc/hosts (sudo)"
+	}
+	// try sudo -n bash -c
+	cmd2 := exec.Command("sudo", "-n", "bash", "-c", fmt.Sprintf("printf '%s' >> %s", entry, hostsPath))
+	if out, err := cmd2.CombinedOutput(); err == nil {
+		_ = out
+		return true, "added to /etc/hosts (sudo)"
+	}
+	return false, "could not auto-write /etc/hosts; run: echo '" + ip + " " + domain + "' | sudo tee -a /etc/hosts"
 }
 
 func (e *Eval) installDomainBuiltins() {
